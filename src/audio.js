@@ -1,218 +1,559 @@
-/* ===================== AUDIO: sfx + tiny chiptune sequencer ===================== */
-/* ---- "잿빛 회랑": calm retro synth-pop BGM (D minor, 84 BPM, half-time drums) ----
-   SynthPop(ac, out) builds the instrument rack once and returns { SD, step(i, t) }:
-   SD is one 16th note in seconds, step(i, t) schedules everything that sounds on 16th #i at time t.
-   The song is 8 bars (128 steps) of Dm – B♭maj7 – Gm7 – Asus4→A, played in 4 passes that add and
-   drop parts so the loop never feels busy: pads + arp → + drums & melody → arp & low melody → no melody. */
-function SynthPop(ac, out){
-  const BPM = 84, SD = 60 / BPM / 4, mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-  const bus = ac.createGain(); bus.gain.value = 0.36;   // sits under the sfx, about as loud as the chiptune tracks
-  const glue = ac.createBiquadFilter(); glue.type = "lowpass"; glue.frequency.value = 7000;   // soften the top end
-  bus.connect(glue).connect(out);
-  // reverb: generated stereo tail (~2.6 s)
-  const rev = ac.createConvolver(), rlen = Math.floor(ac.sampleRate * 2.6), rb = ac.createBuffer(2, rlen, ac.sampleRate);
-  for (let c = 0; c < 2; c++){ const d = rb.getChannelData(c); for (let i = 0; i < rlen; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/rlen, 3.2); }
-  rev.buffer = rb; const revOut = ac.createGain(); revOut.gain.value = 0.42; rev.connect(revOut).connect(bus);
-  // dotted-eighth delay with a darkening feedback loop
-  const dly = ac.createDelay(2); dly.delayTime.value = SD * 3;
-  const dlp = ac.createBiquadFilter(); dlp.type = "lowpass"; dlp.frequency.value = 1900;
-  const fb = ac.createGain(); fb.gain.value = 0.36; dly.connect(dlp).connect(fb).connect(dly);
-  const dOut = ac.createGain(); dOut.gain.value = 0.5; dlp.connect(dOut); dOut.connect(bus); dOut.connect(rev);
-  // one mixer strip per instrument: dry level + reverb send + delay send
-  function strip(dry, toRev, toDly){
-    const inp = ac.createGain(), a = ac.createGain(); a.gain.value = dry; inp.connect(a).connect(bus);
-    if (toRev){ const r = ac.createGain(); r.gain.value = toRev; inp.connect(r).connect(rev); }
-    if (toDly){ const e = ac.createGain(); e.gain.value = toDly; inp.connect(e).connect(dly); }
-    return inp;
-  }
-  const PAD = strip(1, 0.55, 0), BASS = strip(1, 0.05, 0), ARP = strip(0.8, 0.35, 0.7), LEAD = strip(1, 0.4, 0.45),
-        KICK = strip(1, 0, 0), SNR = strip(0.9, 0.75, 0), HAT = strip(1, 0.15, 0);
-  const nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), nd = nb.getChannelData(0);
-  for (let i = 0; i < nd.length; i++) nd[i] = Math.random()*2-1;
-
-  function env(g, t, peak, a, hold, rel){   // attack → hold → release
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a);
-    g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + rel);
-    return t + a + hold + rel;
-  }
-  function pad(t, notes, dur){               // two detuned saws per note, panned apart, slow filter swell
-    const f = ac.createBiquadFilter(); f.type = "lowpass"; f.Q.value = 0.7;
-    f.frequency.setValueAtTime(520, t); f.frequency.linearRampToValueAtTime(1150, t + dur*0.5); f.frequency.linearRampToValueAtTime(700, t + dur);
-    const g = ac.createGain(); f.connect(g).connect(PAD);
-    const end = env(g, t, 1, 0.9, Math.max(0, dur - 1.2), 1.4);
-    notes.forEach(m => [-8, 8].forEach(ct => {
-      const o = ac.createOscillator(), p = ac.createStereoPanner ? ac.createStereoPanner() : null, v = ac.createGain();
-      o.type = "sawtooth"; o.frequency.value = mtof(m); o.detune.value = ct; v.gain.value = 0.013;
-      if (p){ p.pan.value = ct < 0 ? -0.45 : 0.45; o.connect(v).connect(p).connect(f); } else o.connect(v).connect(f);
-      o.start(t); o.stop(end + 0.05);
-    }));
-  }
-  function bass(t, m, len){                  // plucky filtered saw + sine sub
-    const o = ac.createOscillator(), s = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
-    o.type = "sawtooth"; o.frequency.value = mtof(m); s.type = "sine"; s.frequency.value = mtof(m);
-    f.type = "lowpass"; f.Q.value = 3; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(180, t + 0.22);
-    const sg = ac.createGain(); sg.gain.value = 0.9;
-    o.connect(f).connect(g); s.connect(sg).connect(g); g.connect(BASS);
-    const end = env(g, t, 0.06, 0.006, len*0.4, len*0.8);
-    o.start(t); s.start(t); o.stop(end + 0.02); s.stop(end + 0.02);
-  }
-  function arp(t, m, vol){                   // soft square blips, mostly heard through the delay
-    const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
-    o.type = "square"; o.frequency.value = mtof(m); f.type = "lowpass"; f.frequency.value = 1500;
-    o.connect(f).connect(g).connect(ARP);
-    const end = env(g, t, vol, 0.004, 0.02, 0.2); o.start(t); o.stop(end + 0.02);
-  }
-  function lead(t, m, dur){                  // mellow triangle + quiet saw, gentle late vibrato
-    const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = "lowpass"; f.frequency.value = 1700; f.Q.value = 0.5;
-    f.connect(g).connect(LEAD);
-    const end = env(g, t, 1, 0.07, Math.max(0, dur - 0.1), 0.45);
-    const lfo = ac.createOscillator(), ld = ac.createGain(); lfo.frequency.value = 5;
-    ld.gain.setValueAtTime(0, t); ld.gain.linearRampToValueAtTime(0, t + 0.25); ld.gain.linearRampToValueAtTime(7, t + 0.7);
-    lfo.connect(ld); lfo.start(t); lfo.stop(end + 0.05);
-    [["triangle", 0, 0.022], ["sawtooth", 6, 0.004]].forEach(([type, ct, vol]) => {
-      const o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.value = mtof(m); o.detune.value = ct;
-      ld.connect(o.detune); v.gain.value = vol; o.connect(v).connect(f); o.start(t); o.stop(end + 0.05);
-    });
-  }
-  function kick(t){
-    const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine";
-    o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.22);
-    o.connect(g).connect(KICK); const end = env(g, t, 0.17, 0.003, 0.04, 0.3); o.start(t); o.stop(end + 0.02);
-  }
-  function noiseHit(t, ch, type, freq, q, vol, dur){
-    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-    s.buffer = nb; s.playbackRate.value = 0.7 + Math.random()*0.6; f.type = type; f.frequency.value = freq; f.Q.value = q;
-    s.connect(f).connect(g).connect(ch); const end = env(g, t, vol, 0.002, 0.005, dur); s.start(t, Math.random()*0.4); s.stop(end + 0.02);
-  }
-  function snare(t){
-    noiseHit(t, SNR, "bandpass", 1700, 0.8, 0.055, 0.2);
-    const o = ac.createOscillator(), g = ac.createGain(); o.type = "triangle"; o.frequency.value = 185;
-    o.connect(g).connect(SNR); const end = env(g, t, 0.035, 0.002, 0.01, 0.08); o.start(t); o.stop(end + 0.02);
-  }
-  const hat = (t, v) => noiseHit(t, HAT, "highpass", 7500, 0.7, 0.012*v, 0.035);
-
-  // ---- song data ----
-  const CH = [   // per 2 bars: bass root, pad voicing (+ a second voicing at bar 2 for the Asus4 → A resolve)
-    {b:38, pad:[57,62,65,69]}, {b:34, pad:[58,62,65,69]}, {b:43, pad:[55,58,62,65]}, {b:45, pad:[57,62,64,69], pad2:[57,61,64,69]}
-  ];
-  const MEL_A = [[0,69,8],[10,67,2],[12,65,4],[16,64,4],[20,62,10], [32,65,6],[38,67,2],[40,69,8],[48,70,4],[52,69,10],
-                 [64,67,6],[70,65,2],[72,62,16], [96,64,6],[102,62,2],[104,64,8],[112,61,14]];
-  const MEL_B = [[0,62,4],[4,65,4],[8,64,10],[20,62,10], [32,62,4],[36,65,4],[40,69,10],[52,67,10],
-                 [64,67,6],[70,65,2],[72,70,8],[80,69,14], [96,69,6],[102,67,2],[104,64,8],[112,61,14]];
-  const melAt = (mel, s) => mel.find(n => n[0] === s);
-  const ARP_ORDER = [0, 1, 2, 3, 2, 1, 3, 2];
-  //            pads  bass   drums  arp   melody
-  const PASSES = [
-    {bass:"q", drums:"hat", arp:true,  mel:null},     // 1: floating intro
-    {bass:"e", drums:"full", arp:false, mel:MEL_A},   // 2: groove + melody
-    {bass:"e", drums:"full", arp:true,  mel:MEL_B},   // 3: answer phrase over the arp
-    {bass:"e", drums:"full", arp:true,  mel:null}     // 4: breathing room
-  ];
-
-  function step(i, t){
-    const s = i % 128, P = PASSES[Math.floor(i / 128) % PASSES.length], c = CH[Math.floor(s / 32)], cs = s % 32, bs = s % 16;
-    const voicing = c.pad2 && cs >= 16 ? c.pad2 : c.pad;
-    if (cs === 0) pad(t, c.pad, (c.pad2 ? 16 : 32) * SD + 0.3);
-    if (c.pad2 && cs === 16) pad(t, c.pad2, 16 * SD + 0.3);
-    if (P.bass === "q" ? cs % 4 === 0 : cs % 2 === 0){
-      const oct = P.bass === "e" && bs === 14 ? 12 : 0;            // octave pickup at the end of each bar
-      bass(t, c.b + oct, P.bass === "q" ? 3*SD : 1.4*SD);
-    }
-    if (P.arp && cs % 2 === 0){
-      const k = ARP_ORDER[(cs / 2) % ARP_ORDER.length], m = voicing[k] + 12;
-      arp(t, m, bs % 8 === 0 ? 0.03 : 0.02);
-    }
-    if (P.drums === "full"){
-      if (bs === 0 || (bs === 11 && Math.floor(s/16) % 2 === 1)) kick(t);
-      if (bs === 8) snare(t);
-    }
-    if (P.drums && cs % 2 === 0) hat(t, bs % 4 === 2 ? 1 : 0.55);
-    const n = P.mel && melAt(P.mel, s);
-    if (n) lead(t, n[1], n[2] * SD);
-  }
-  return { SD, step };
-}
-
-const Audio8 = (() => {
-  let ac = null, master = null, musicGain = null, sfxGain = null, noiseBuf = null;
-  let sfxOn = true, musicOn = true, track = null, step = 0, nextT = 0, timer = null, synth = null;
-  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-  function ensure(){
-    if (ac) { if (ac.state === "suspended") ac.resume(); return true; }
-    try {
-      ac = new (window.AudioContext || window.webkitAudioContext)();
-      master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
-      musicGain = ac.createGain(); musicGain.gain.value = 0.55; musicGain.connect(master);
-      sfxGain = ac.createGain(); sfxGain.gain.value = 0.8; sfxGain.connect(master);
-      noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
-      return true;
-    } catch (e) { return false; }
-  }
-  function tone(dest, f, t, dur, type, vol, slide){
-    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
-    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f*slide), t + dur);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
-    o.connect(g).connect(dest); o.start(t); o.stop(t + dur + 0.02);
-  }
-  function noise(dest, t, dur, vol, hp){
-    const s = ac.createBufferSource(); s.buffer = noiseBuf; const f = ac.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp || 1000;
-    const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
-    s.connect(f).connect(g).connect(dest); s.start(t); s.stop(t + dur + 0.02);
-  }
-  const SFX = {
-    blip: t => tone(sfxGain, 1100, t, 0.025, "square", 0.018),
-    select: t => tone(sfxGain, 660, t, 0.05, "square", 0.04),
-    good: t => [523,659,784].forEach((f,i) => tone(sfxGain, f, t+i*0.08, 0.12, "square", 0.045)),
-    bad: t => { tone(sfxGain, 220, t, 0.14, "square", 0.05); tone(sfxGain, 150, t+0.12, 0.25, "square", 0.05); },
-    crit: t => [523,659,784,1047,1319].forEach((f,i) => tone(sfxGain, f, t+i*0.06, 0.16, "square", 0.045)),
-    heal: t => [660,880,1175].forEach((f,i) => tone(sfxGain, f, t+i*0.07, 0.14, "triangle", 0.07)),
-    hit: t => { noise(sfxGain, t, 0.12, 0.12, 400); tone(sfxGain, 140, t, 0.12, "sawtooth", 0.05, 0.4); },
-    swing: t => noise(sfxGain, t, 0.09, 0.05, 2500),
-    magic: t => { for (let i=0;i<5;i++) tone(sfxGain, 900 + i*180, t+i*0.03, 0.08, "square", 0.025); },
-    fire: t => noise(sfxGain, t, 0.6, 0.1, 300),
-    clack: (t, s=0.5) => { noise(sfxGain, t, 0.03 + s*0.03, 0.05 + s*0.18, 1800 + Math.random()*1500); tone(sfxGain, 1400 + Math.random()*900, t, 0.02, "square", 0.012*s); },
-    shake: t => noise(sfxGain, t, 0.05, 0.03, 3000),
-    levelup: t => [523,659,784,659,784,1047].forEach((f,i) => tone(sfxGain, f, t+i*0.09, 0.14, "square", 0.05)),
-    door: t => { tone(sfxGain, 90, t, 0.5, "sawtooth", 0.05, 0.6); noise(sfxGain, t, 0.4, 0.04, 200); }
+// Original chip score. Each character is an eighth note: a scale degree,
+// '-' to sustain it or '.' for silence. The accompaniment follows the chords.
+(() => {
+  'use strict';
+  const minor = [0, 2, 3, 5, 7, 8, 10],
+    major = [0, 2, 4, 5, 7, 9, 11];
+  const dorian = [0, 2, 3, 5, 7, 9, 10],
+    phrygian = [0, 1, 3, 5, 7, 8, 10];
+  const scores = {
+    // Tempo, tonic (MIDI), mode, melody voice, broken chord, roots, melody.
+    title: [
+      77,
+      50,
+      minor,
+      'horn',
+      '0.2312 0.213.',
+      '1647154616473465',
+      '...... ...... 4-5-67 5---32 1--.35 2---.3 4-6-5- 3---.. 8--75- 6--.53 4-5-67 9--.87 5--.32 4--53- 3--.21 2---..',
+    ],
+    inn: [
+      96,
+      48,
+      major,
+      'reed',
+      '0.12.1 0.12.3',
+      '1451562514516451',
+      '3-5.65 4-6.54 2--.32 1--.23 5--.78 6--.53 4-3-2- 2---.. 3-5.65 4-6.89 7--.65 8---.7 6-5-3- 4--.32 2-3-2- 1---..',
+    ],
+    woods: [
+      81,
+      50,
+      dorian,
+      'flute',
+      '0..2.1.3 0.2..1..',
+      '1471435714741561',
+      '5---3-2- 4---.56- 7---5-2- 1-----.. ........ ..3-5-7- 9---8-7- 5-----.. 3---2-1- 4--.5-6- 7---9-7- 6---4--- 5-3-2-1- 2----.35 6---5-2- 1-----..',
+    ],
+    night: [
+      60,
+      52,
+      minor,
+      'glass',
+      '0..2..1. ..32..1.',
+      '1617342516146571',
+      '........ 3---5--- 8-----.. 7---..5- 3---.... ..4-6--- 4---3-2- 2-----.. ........ 8---6--- 5-----.. 4---..2- 3---.21- 2-----.. 7---5-2- 1-----..',
+    ],
+    bog: [
+      62,
+      48,
+      phrygian,
+      'flute',
+      '0...2. ..1...',
+      '1216421112642711',
+      '...... 2---.. 1--.05 6---.. ...... 4--.32 1----- ...... 5--.6- 4---2- ...... 6---5- 4--.2- 0---.. 1----- ......',
+    ],
+    mine: [
+      83,
+      47,
+      minor,
+      'glass',
+      '0.2...1. 0...2.3.',
+      '1716451116473155',
+      '1---..5- 7---2--- ........ 6--.5--- 4---..1- 2-----.. ........ ..3-5-7- 8------- 6---..3- 4---1--- 2-----.. 3---5--- 1-----.. ..5-2--- ........',
+    ],
+    tower: [
+      71,
+      49,
+      minor,
+      'organ',
+      '0..2.. 0..1..',
+      '1645162516743651',
+      '1--.23 6---5- 4--.32 2---.. 3--.58 6--.53 4-3-2- 2----- ...... 3---5- 7--.65 4---.. 3-5-7- 6--.53 2---0- 1-----',
+    ],
+    battle: [
+      136,
+      50,
+      dorian,
+      'reed',
+      '0.21.321 023.21.2',
+      '1741354717413565',
+      '5-5.3-21 2---.357 6-5.4-32 3---1-.. 3-3.5-78 9---.875 6-5-4-5- 7----... 8-8.7-53 7---.532 4-4.6-54 5---3-.. 3-5-7-8- 9---7-5- 6-5-4-3- 2---.235',
+    ],
+    boss: [
+      126,
+      48,
+      minor,
+      'horn',
+      '020.2312 020.2.12',
+      '1164174511673451',
+      '1--.1-5- 8---.753 6--.5-3- 4---2--- 1-1-3-5- 7---5-2- 4--.6-5- 2----... 8--.8-75 3---.235 6---8--- 9---7--- a-9-8-7- 6---4-3- 2--.5-2- 1-----..',
+    ],
+    dawn: [
+      74,
+      53,
+      major,
+      'flute',
+      '0.2312 0.2.31',
+      '1451634514516451',
+      '3--.23 4-6-5- 2--.35 8---.. 6--.53 5----. 4-3-2- 2---.. 3--.25 6--.89 7---5- 8---.7 6-5-3- 4---2- 2--.32 1-----',
+    ],
   };
-  // tracks: steps of length `step` seconds; lead/bass arrays of MIDI or null; drums string (k = kick, s = snare, h = hat)
-  const TRACKS = {
-    ashen:{synth:true},   // retro synth-pop: title screen + exploration (see SynthPop above)
-    tavern:{step:0.2, lead:[74,null,76,78,null,76,74,null,71,69,null,null,71,null,74,76,null,74,73,null,69,71,null,null], bass:[50,null,null,57,null,null,55,null,null,52,null,null,55,null,null,50,null,null,57,null,null,45,null,null], drums:"k..h..k..h..k..h..k..h.."},
-    night:{step:0.26, lead:[69,null,null,72,null,71,null,null,64,null,null,null,67,null,null,69,null,65,null,null,64,null,null,null], bass:[45,null,null,null,null,null,45,null,null,null,null,null,41,null,null,null,null,null,40,null,null,null,null,null], drums:""},
-    tower:{step:0.24, lead:[62,null,65,null,64,null,null,null,62,null,60,null,57,null,null,null,62,null,65,null,69,null,68,null,null,null,null,null,null,null,null,null], bass:[38,null,null,null,38,null,null,null,34,null,null,null,34,null,null,null,36,null,null,null,36,null,null,null,37,null,null,null,37,null,null,null], drums:""},
-    battle:{step:0.1, lead:[62,62,65,62,67,65,64,60,62,62,65,69,67,65,64,null], bass:[38,null,38,38,46,null,46,46,48,null,48,48,45,null,45,45], drums:"k.h.s.h.k.k.s.hh"},
-    boss:{step:0.095, lead:[62,null,63,62,null,58,null,57,62,null,63,65,null,63,62,null,70,null,69,67,null,65,null,63,62,null,58,null,57,null,null,null], bass:[38,38,38,38,39,39,39,39,36,36,36,36,37,37,37,37,38,38,38,38,39,39,39,39,36,36,36,36,37,37,37,37], drums:"k.hsk.hsk.hskkhsk.hsk.hsk.hskshs"},
-    dawn:{step:0.22, lead:[72,null,76,79,null,77,76,null,74,null,72,74,null,76,null,null,79,null,81,79,null,77,76,null,74,null,76,72,null,null,null,null], bass:[48,null,55,null,53,null,55,null,48,null,55,null,50,null,55,null,53,null,57,null,55,null,59,null,48,null,55,null,48,null,null,null], drums:""}
-  };
-  function schedule(){
-    if (!ac || !track || !musicOn) return;
-    const T = TRACKS[track];
-    if (nextT < ac.currentTime - 0.25) nextT = ac.currentTime + 0.05;   // tab was in the background: skip ahead instead of bursting
-    if (T.synth){
-      if (!synth) synth = SynthPop(ac, musicGain);
-      while (nextT < ac.currentTime + 0.2){ synth.step(step, nextT); nextT += synth.SD; step++; }
-      return;
+  for (const [id, [tempo, root, scale, voice, arp, chords, melody]] of Object.entries(scores)) {
+    const patterns = arp.split(' ');
+    scores[id] = {
+      id,
+      root,
+      scale,
+      voice,
+      chords,
+      patterns,
+      lines: melody.split(' '),
+      dt: 30 / tempo,
+      count: patterns[0].length,
+      combat: id === 'battle' || id === 'boss',
+    };
+  }
+
+  let ac, output, sfx, mix, verb, noiseBuffer, waves, musicBus;
+  let muted = false,
+    track = 'title',
+    timer = null,
+    next = 0,
+    step = 0;
+  const last = Object.create(null);
+  const hz = (n) => 440 * 2 ** ((n - 69) / 12);
+  const rand = (a, b) => a + Math.random() * (b - a);
+  function gain(dest, level) {
+    const g = ac.createGain();
+    g.gain.value = level;
+    g.connect(dest);
+    return g;
+  }
+  function init() {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    ac = new Audio();
+    output = gain(ac.destination, 0);
+    const limiter = ac.createDynamicsCompressor();
+    limiter.threshold.value = -13;
+    limiter.knee.value = 9;
+    limiter.ratio.value = 5;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.17;
+    limiter.connect(output);
+    mix = gain(limiter, 1);
+    sfx = gain(mix, 0.75);
+    // Short stereo impulse for the stone rooms and the tails of the bells.
+    const rate = ac.sampleRate;
+    const ir = ac.createBuffer(2, Math.floor(rate * 1.25), rate);
+    for (let c = 0; c < 2; c++) {
+      const data = ir.getChannelData(c);
+      for (let i = Math.floor(rate * 0.016); i < data.length; i++)
+        data[i] = rand(-1, 1) * (1 - i / data.length) ** 4;
     }
-    while (nextT < ac.currentTime + 0.15){
-      const L = T.lead.length, i = step % L;
-      const ln = T.lead[i], bn = T.bass[i % T.bass.length], dr = T.drums ? T.drums[i % T.drums.length] : ".";
-      if (ln != null) tone(musicGain, mtof(ln), nextT, T.step*1.6, "square", 0.022);
-      if (bn != null) tone(musicGain, mtof(bn), nextT, T.step*1.8, "triangle", 0.075);
-      if (dr === "k") tone(musicGain, 120, nextT, 0.12, "sine", 0.12, 0.35);
-      if (dr === "s") noise(musicGain, nextT, 0.09, 0.05, 1500);
-      if (dr === "h") noise(musicGain, nextT, 0.03, 0.022, 6000);
-      nextT += T.step; step++;
+    verb = ac.createConvolver();
+    verb.buffer = ir;
+    verb.connect(gain(mix, 0.24));
+    sfx.connect(gain(verb, 0.36));
+    noiseBuffer = ac.createBuffer(1, rate * 2, rate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = rand(-1, 1);
+    // Band-limited wave tables keep the pulse timbre soft on high notes.
+    waves = {};
+    for (const [name, partials] of Object.entries({
+      horn: [1, 0.4, 0.25, 0.09, 0.075, 0.02, 0.03],
+      flute: [1, 0.12, 0.06, 0.015],
+      reed: [1, 0.14, 0.29, 0.04, 0.115, 0, 0.048, 0, 0.012],
+      pluck: [1, 0.48, 0.19, 0.22, 0.13, 0.04, 0.035],
+      glass: [1, 0.04, 0.16, 0, 0.072, 0, 0, 0.03],
+      organ: [1, 0.52, 0.2, 0.34, 0, 0.1, 0, 0.045],
+    })) {
+      waves[name] = ac.createPeriodicWave(
+        new Float32Array(partials.length + 1),
+        new Float32Array([0, ...partials]),
+      );
+    }
+    ac.onstatechange = update;
+    document.addEventListener('visibilitychange', update);
+    update();
+  }
+  function envelope(node, bus, t, volume, attack, hold, release, pan = 0) {
+    const g = ac.createGain(),
+      a = g.gain,
+      stop = t + attack + hold + release;
+    const peak = Math.max(0.00002, volume);
+    a.setValueAtTime(0, t);
+    a.linearRampToValueAtTime(peak, t + attack);
+    a.setValueAtTime(peak, t + attack + hold);
+    a.exponentialRampToValueAtTime(0.00001, stop);
+    node.connect(g);
+    if (pan && ac.createStereoPanner) {
+      const p = ac.createStereoPanner();
+      p.pan.value = pan;
+      g.connect(p);
+      p.connect(bus);
+    } else g.connect(bus);
+    return stop + 0.01;
+  }
+  function tone(bus, t, frequency, shape, volume, attack, hold, release, pan = 0, end = 0) {
+    const osc = ac.createOscillator();
+    if (waves[shape]) osc.setPeriodicWave(waves[shape]);
+    else osc.type = shape;
+    osc.frequency.value = frequency;
+    if (end) {
+      osc.frequency.setValueAtTime(frequency, t);
+      osc.frequency.exponentialRampToValueAtTime(end, t + attack + hold + release * 0.4);
+    }
+    const stop = envelope(osc, bus, t, volume, attack, hold, release, pan);
+    osc.start(t);
+    osc.stop(stop);
+  }
+  function noise(bus, t, freq, volume, attack, hold, release, pan = 0, end = 0, q = 1) {
+    const source = ac.createBufferSource(),
+      filter = ac.createBiquadFilter();
+    source.buffer = noiseBuffer;
+    source.loop = true;
+    filter.type = 'bandpass';
+    filter.frequency.value = freq;
+    filter.Q.value = q;
+    if (end) {
+      filter.frequency.setValueAtTime(freq, t);
+      filter.frequency.exponentialRampToValueAtTime(end, t + attack + hold + release * 0.48);
+    }
+    source.connect(filter);
+    const stop = envelope(filter, bus, t, volume, attack, hold, release, pan);
+    source.start(t, Math.random());
+    source.stop(stop);
+  }
+  function playTick(song, bus, index, t) {
+    const { id, root, scale, dt, count, chords, patterns, lines, combat, voice } = song;
+    const bar = Math.floor(index / count),
+      i = index % count,
+      b = bar % chords.length;
+    const cycle = Math.floor(bar / chords.length),
+      alternate = cycle % 2;
+    const degree = (n) => root + 12 * Math.floor((n - 1) / 7) + scale[(n + 6) % 7];
+    const d = +chords[b],
+      bass = degree(d) - 12,
+      shift = degree(d) > 55 ? -12 : 0;
+    const notes = [0, 2, 4, 7, 8, 9].map((interval) => degree(d + interval) + shift);
+    const span = dt * count,
+      quiet = ['night', 'bog', 'mine'].includes(id);
+    const accent = i === 0 ? 1 : 0.8;
+    const pan = i % 2 ? -0.37 : 0.37;
+    if (!i) {
+      // Bowed fifths. The two sides of the chord drift a few cents apart.
+      const pad = id === 'tower' ? 'organ' : id === 'boss' ? 'horn' : 'flute';
+      const amp = combat ? 0.024 : quiet ? 0.014 : 0.018;
+      tone(bus, t, hz(notes[1]) * 0.998, pad, amp, span * 0.19, span * 0.54, span * 0.85, -0.52);
+      tone(bus, t, hz(notes[2]) * 1.002, pad, amp * 0.9, span * 0.25, span * 0.5, span * 0.8, 0.52);
+      if (b % 4 === 0 && !combat && id !== 'inn') {
+        const f = id === 'bog' ? 340 : id === 'mine' ? 220 : 600;
+        noise(bus, t, f, 0.02, span, span * 0.33, span * 2.5, -0.3, f * 0.6, 0.7);
+      }
+    }
+    if (combat ? i % 2 === 0 || i === 7 : i === 0 || i === count / 2) {
+      const fifth = !combat && i && ['inn', 'woods', 'dawn'].includes(id);
+      const n = bass + (fifth ? 7 : 0);
+      tone(
+        bus,
+        t,
+        hz(n),
+        'triangle',
+        0.066 * accent,
+        0.009,
+        dt * (combat ? 0.72 : 1.6),
+        dt * (combat ? 1.8 : 3.5),
+      );
+      if (id === 'boss' || id === 'tower')
+        tone(bus, t, hz(n + 12), 'reed', 0.025 * accent, 0.018, dt * 0.74, dt * 2);
+    }
+    const ar = patterns[(bar + alternate) % patterns.length][i];
+    if (ar !== '.' && !(alternate && b % 8 === 7 && i > 1)) {
+      const shape = combat ? 'reed' : id === 'night' ? 'glass' : 'pluck';
+      const bright = id === 'dawn' || id === 'night' || (alternate && b > 7 && !combat);
+      tone(
+        bus,
+        t,
+        hz(notes[+ar] + (bright ? 12 : 0)),
+        shape,
+        (combat ? 0.046 : quiet ? 0.027 : 0.035) * accent,
+        0.007,
+        0.009,
+        dt * (combat ? 1.7 : 2.38),
+        pan,
+      );
+    }
+    const line = lines[b],
+      key = '0123456789abc'.indexOf(line[i]);
+    if (key >= 0 && !(alternate && b % 8 === 3)) {
+      let length = 1;
+      while (line[i + length] === '-') length++;
+      const note = degree(key) + 12;
+      const attack = voice === 'glass' ? 0.004 : combat ? 0.014 : 0.04;
+      const level = (combat ? 0.069 : quiet ? 0.043 : 0.052) * rand(0.92, 1.02);
+      const hold = voice === 'glass' ? 0.04 : Math.max(0.02, dt * (length - 0.27) - attack);
+      const tail = voice === 'glass' ? 1.35 : combat ? 0.26 : 0.46;
+      tone(bus, t, hz(note), voice, level, attack, hold, tail, 0.07);
+      if ((alternate || b >= 8) && length > 1 && !quiet)
+        tone(bus, t + 0.025, hz(note - 12) * 0.997, 'triangle', level * 0.48, 0.06, hold * 0.86, tail, -0.14);
+    }
+    if (combat) {
+      if (i === 0 || i === 4 || (i === 3 && b % 2) || (i === 6 && id === 'boss')) {
+        tone(bus, t, 145, 'sine', 0.14, 0.003, 0, 0.4, 0, 46);
+        noise(bus, t, 640, 0.1, 0.002, 0, 0.08);
+      }
+      if (i === 2 || i === 6 || (b % 4 === 3 && i === 7)) {
+        noise(bus, t, 2200, 0.09, 0.003, 0.006, 0.24, -0.1, 850);
+        tone(bus, t, 202, 'triangle', 0.082, 0.002, 0, 0.17, 0, 121);
+      }
+      if (i % 2) noise(bus, t, 6600, 0.031, 0.002, 0, i === 7 ? 0.18 : 0.08, 0.36);
+    } else if (id === 'inn' && (i === 2 || i === 5)) {
+      noise(bus, t, 3300, 0.032, 0.003, 0, 0.12, 0.34);
+    } else if (id === 'mine' && (i === 0 || (b % 4 === 3 && i === 5))) {
+      tone(bus, t, 99, 'triangle', 0.085, 0.002, 0, 0.42, -0.3, 56);
+      tone(bus, t, 787, 'glass', 0.022, 0.001, 0, 0.73, 0.32);
+    } else if (id === 'bog' && i === 4 && b % 3 === 0) {
+      tone(bus, t, 215, 'sine', 0.047, 0.005, 0, 0.15, 0.45, 433);
     }
   }
-  return {
-    // browsers keep audio locked until the first click/key; once it unlocks, start the track that was already chosen (the title theme)
-    unlock(){ const was = !!ac; if (!ensure()) return; if (!was && track && musicOn && !timer){ nextT = ac.currentTime + 0.08; timer = setInterval(schedule, 40); } },
-    sfx(name, arg){ if (!sfxOn || !ensure()) return; try { SFX[name] && SFX[name](ac.currentTime + 0.005, arg); } catch (e) {} },
-    music(name){ if (name === track) return; track = name; step = 0; if (!ac) return; nextT = ac.currentTime + 0.08;
-      if (!timer) timer = setInterval(schedule, 40); },
-    setMusic(on){ musicOn = on; if (on && ensure()){ nextT = ac.currentTime + 0.08; if (!timer) timer = setInterval(schedule, 40); } },
-    setSfx(on){ sfxOn = on; },
-    get musicOn(){ return musicOn; }, get sfxOn(){ return sfxOn; }
+  function schedule() {
+    const now = ac.currentTime,
+      song = scores[track];
+    if (next < now) next = now + 0.022;
+    while (next < now + 0.16) {
+      playTick(song, musicBus, step++, next);
+      next += song.dt;
+    }
+  }
+  function update() {
+    if (!ac) return;
+    const audible = !muted && !document.hidden && ac.state === 'running';
+    output.gain.setTargetAtTime(audible ? 0.84 : 0, ac.currentTime, 0.026);
+    if (audible && !timer) {
+      if (!musicBus) switchBus();
+      schedule();
+      timer = setInterval(schedule, 50);
+    } else if (!audible && timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+  }
+  function switchBus() {
+    if (musicBus) {
+      const old = musicBus;
+      old.gain.setTargetAtTime(0, ac.currentTime, 0.1);
+      setTimeout(() => old.disconnect(), 1100);
+    }
+    musicBus = gain(mix, 0);
+    musicBus.connect(gain(verb, scores[track].combat ? 0.32 : 0.89));
+    musicBus.gain.setTargetAtTime(0.8, ac.currentTime, 0.16);
+    step = next = 0;
+  }
+  function fx(name, strength = 1) {
+    if (!ac || muted || document.hidden || ac.state !== 'running') return;
+    const t = ac.currentTime + 0.003;
+    const cooldown = name === 'step' ? 0.145 : name === 'dice' ? 0.026 : 0.036;
+    if (t - last[name] < cooldown) return;
+    last[name] = t;
+    const power = Number.isFinite(strength) ? Math.max(0, Math.min(1, strength)) : 1;
+    const hit = (freq, vol, tail, shape = 'triangle', after = 0, to = 0, pan = 0) =>
+      tone(sfx, t + after, freq, shape, vol * power, 0.002, 0.002, tail, pan, to);
+    const air = (f, to, vol, a, tail, after = 0) => noise(sfx, t + after, f, vol * power, a, 0, tail, 0, to);
+    function tune(notes, interval, shape = 'glass', vol = 0.105, tail = 0.7) {
+      notes.forEach((n, i) => {
+        if (n) tone(sfx, t + i * interval, hz(n), shape, vol * power, 0.008, 0.032, tail, i % 2 ? 0.16 : -0.16);
+      });
+    }
+    switch (name) {
+      case 'page':
+        noise(sfx, t, 1440, 0.106 * power, 0.032, 0.01, 0.112, -0.28, 4600, 0.46);
+        noise(sfx, t + 0.068, 3260, 0.125 * power, 0.056, 0.012, 0.18, 0.26, 540, 0.68);
+        hit(165, 0.061 * power, 0.12, 'triangle', 0.156, 92);
+        break;
+      case 'click':
+        hit(702, 0.094, 0.103, 'pluck', 0, 575);
+        hit(1110, 0.034, 0.088, 'sine', 0.016);
+        break;
+      case 'coin':
+        tune([86, 93], 0.073, 'glass', 0.095, 0.51);
+        hit(2940, 0.016, 0.23, 'sine', 0.075);
+        break;
+      case 'door':
+        hit(145, 0.15, 0.37, 'triangle', 0, 67);
+        air(650, 180, 0.22, 0.003, 0.2);
+        tone(sfx, t + 0.075, 290, 'reed', 0.04 * power, 0.09, 0.03, 0.51, 0, 132);
+        air(260, 130, 0.115, 0.055, 0.54, 0.05);
+        break;
+      case 'step':
+        air(rand(800, 1440), 330, 0.067, 0.009, 0.116);
+        hit(rand(90, 117), 0.063, 0.14, 'triangle', 0, 61);
+        break;
+      case 'dice': {
+        const pitch = rand(620, 1130),
+          pan = rand(-0.33, 0.33);
+        noise(sfx, t, pitch * 2.3, 0.165 * power, 0.001, 0.001, 0.057, pan);
+        hit(pitch, 0.145, 0.075, 'pluck', 0, pitch * 0.86, pan);
+        hit(pitch * 0.31, 0.13, 0.102, 'triangle', 0.003, 0, pan);
+        hit(pitch * 1.56, 0.048, 0.06, 'sine', 0.006, 0, pan);
+        break;
+      }
+      case 'throw':
+        air(510, 1860, 0.109, 0.048, 0.214);
+        hit(145, 0.072, 0.28, 'triangle', 0.042, 85);
+        break;
+      case 'heat':
+        air(3100, 170, 0.31, 0.014, 0.89);
+        hit(231, 0.24, 0.83, 'triangle', 0, 39);
+        for (let i = 0; i < 8; i++)
+          hit(rand(600, 1550), 0.042, 0.091, 'pluck', rand(0, 0.31), rand(2200, 3200), rand(-0.6, 0.6));
+        break;
+      case 'settle':
+        tune([62, 69], 0.068, 'pluck', 0.079, 0.35);
+        break;
+      case 'slash':
+        air(970, 5200, 0.261, 0.033, 0.24);
+        hit(1510, 0.081, 0.31, 'glass', 0.041, 710);
+        break;
+      case 'hit':
+        air(1700, 340, 0.247, 0.002, 0.25);
+        hit(194, 0.255, 0.47, 'triangle', 0, 38);
+        hit(112, 0.088, 0.22, 'horn', 0.012, 53);
+        break;
+      case 'miss':
+        air(2100, 245, 0.18, 0.07, 0.27);
+        break;
+      case 'heal':
+        tune([64, 67, 71, 76, 79], 0.071, 'glass', 0.087, 0.84);
+        tone(sfx, t, 330, 'sine', 0.059 * power, 0.16, 0.08, 0.61);
+        break;
+      case 'win':
+        tune([62, 66, 69, 74, 0, 69, 76, 78], 0.117, 'horn', 0.126, 0.61);
+        tune([50, 0, 57, 62, 0, 57, 61, 62], 0.117, 'triangle', 0.118, 0.79);
+        break;
+      case 'lose':
+        tune([57, 53, 52, 0, 50], 0.21, 'organ', 0.117, 1.06);
+        hit(118, 0.105, 1.5, 'triangle', 0.78, 70);
+        break;
+      case 'relic':
+        air(590, 4200, 0.071, 0.33, 1.17);
+        tune([50, 57, 62, 65, 69, 72, 77, 81, 86], 0.096, 'glass', 0.098, 1.21);
+        tone(sfx, t + 0.23, 146.83, 'horn', 0.085 * power, 0.19, 0.18, 1.1);
+        break;
+      case 'success':
+        tune([67, 71, 74], 0.081, 'pluck', 0.113, 0.49);
+        break;
+      case 'fail':
+        tune([58, 54, 50], 0.091, 'reed', 0.082, 0.46);
+        break;
+      case 'forge1':
+      case 'forge2':
+      case 'forge3': {
+        // A blunt hammer and a bright, inharmonic anvil. Each stroke rings a little longer.
+        const stroke = Number(name.at(-1)) - 1,
+          force = [0.69, 0.84, 1][stroke],
+          pitch = [0.92, 0.965, 1][stroke],
+          pan = [-0.21, 0.18, 0][stroke];
+        hit(188, 0.28 * force, 0.45, 'triangle', 0, 47, pan);
+        hit(470, 0.145 * force, 0.118, 'horn', 0.002, 175, pan);
+        air(5800, 1180, 0.32 * force, 0.001, 0.156);
+        air(1240, 350, 0.26 * force, 0.003, 0.26);
+        for (const [freq, amp, decay, side] of [
+          [587, 0.11, 1.25, 0],
+          [1304, 0.098, 1.48, -0.24],
+          [1311, 0.043, 1.1, 0.36],
+          [2137, 0.061, 0.92, 0.17],
+          [3441, 0.044, 0.69, -0.36],
+          [5173, 0.026, 0.29, 0.29],
+        ])
+          hit(freq * pitch, amp * force, decay * force, 'sine', 0.002, 0, side + pan);
+        // Hammer rebounds against the blade, then small sparks scatter sideways.
+        hit(875 * pitch, 0.063 * force, 0.19, 'pluck', 0.05, 590, -pan);
+        for (let i = 0; i <= stroke; i++)
+          hit(rand(1850, 2960), 0.029, 0.27, 'sine', 0.086 + i * 0.042, 0, rand(-0.73, 0.73));
+        break;
+      }
+      case 'forgeRise': {
+        // Opposing stereo sweeps converge at the reveal, leaving a short breath before the chord.
+        noise(sfx, t, 210, 0.31 * power, 1.54, 0.028, 0.12, -0.36, 3650, 0.68);
+        noise(sfx, t, 660, 0.17 * power, 1.56, 0.02, 0.11, 0.36, 6900, 0.82);
+        noise(sfx, t, 110, 0.32 * power, 1.26, 0.16, 0.26, 0, 670, 0.56);
+        for (const [from, to, amp, pan] of [
+          [55, 146.83, 0.124, 0],
+          [110, 440, 0.055, -0.39],
+          [111, 442, 0.055, 0.39],
+          [146.83, 1174.66, 0.033, 0],
+        ])
+          tone(sfx, t, from, 'flute', amp * power, 1.55, 0.022, 0.12, pan, to);
+        [0.22, 0.57, 0.86, 1.1, 1.29, 1.43, 1.53].forEach((delay, i) => {
+          const f = hz([62, 69, 74, 76, 81, 86, 88][i]);
+          hit(f, 0.041, 0.4 - i * 0.043, 'glass', delay, 0, i % 2 ? -0.5 : 0.5);
+        });
+        break;
+      }
+      case 'forgeSuccess':
+        hit(210, 0.21, 0.66, 'triangle', 0, 73.42);
+        air(4700, 900, 0.18, 0.013, 1.15);
+        tune([62, 66, 69, 74, 78, 81, 86], 0.069, 'glass', 0.126, 1.36);
+        tune([50, 0, 57, 62, 0, 66, 69], 0.069, 'horn', 0.09, 1.12);
+        for (const n of [62, 69, 78, 86])
+          tone(sfx, t + 0.39, hz(n), 'flute', 0.046 * power, 0.072, 0.22, 1.24, (n - 74) / 27);
+        [93, 90, 86, 93, 98].forEach((n, i) =>
+          hit(hz(n), 0.035, 0.94, 'sine', 0.54 + i * 0.082, 0, i % 2 ? -0.58 : 0.58),
+        );
+        break;
+      case 'forgeKeep':
+        air(420, 2450, 0.11, 0.115, 0.54);
+        tone(sfx, t, 166, 'sine', 0.14 * power, 0.035, 0.028, 0.47, 0, 440);
+        tone(sfx, t + 0.115, 330, 'sine', 0.091 * power, 0.021, 0.016, 0.35, 0.26, 880);
+        tune([74, 81, 86], 0.108, 'glass', 0.059, 1.04);
+        break;
+      case 'forgeDown':
+        air(1450, 150, 0.165, 0.025, 0.74);
+        tone(sfx, t, 293.66, 'reed', 0.126 * power, 0.021, 0.084, 0.96, -0.14, 110);
+        tone(sfx, t + 0.07, 440, 'horn', 0.078 * power, 0.02, 0.08, 1.04, 0.14, 164.81);
+        tune([69, 65, 62, 57], 0.14, 'pluck', 0.074, 0.62);
+        hit(110, 0.13, 0.89, 'triangle', 0.42, 55);
+        break;
+      case 'forgeBreak':
+        hit(254, 0.3, 0.82, 'triangle', 0, 38);
+        hit(630, 0.139, 0.55, 'horn', 0.006, 91);
+        hit(1490, 0.076, 0.45, 'sine', 0.001, 520);
+        air(6200, 1600, 0.34, 0.002, 0.54);
+        air(1950, 135, 0.35, 0.012, 1.19);
+        // A quick shower of glass, followed by a few slower pieces striking the floor.
+        for (let i = 0; i < 19; i++) {
+          const delay = 0.018 + 0.71 * (i / 18) ** 2,
+            f = rand(1650, 5150),
+            pan = rand(-0.8, 0.8),
+            level = 0.052 - i * 0.0019;
+          hit(f, level, rand(0.09, 0.39), 'sine', delay, f * rand(0.85, 0.98), pan);
+          hit(f * 0.41, level * 0.76, 0.15, 'pluck', delay + 0.017, 0, pan);
+        }
+        break;
+    }
+  }
+  window.sound = {
+    unlock() {
+      if (muted) return;
+      try {
+        if (!ac) init();
+        if (ac && ac.state !== 'running') ac.resume().catch(() => {});
+      } catch (_) {
+        /* Gameplay also works without a sound device. */
+      }
+    },
+    mute(value) {
+      muted = !!value;
+      if (!muted) this.unlock();
+      update();
+    },
+    music(name) {
+      if (name === track || !Object.hasOwn(scores, name)) return;
+      track = name;
+      if (ac) switchBus();
+    },
+    fx,
   };
 })();

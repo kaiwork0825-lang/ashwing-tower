@@ -1,460 +1,755 @@
-/* ================= WORLD: areas & travel, town, shops, skills, quests, dungeons ================= */
-
-/* ---------- more gear (mid & late game) ---------- */
-const NEW_ITEMS = {
-  battle_axe:{name:"전투 도끼", slot:"weapon", type:"axe", r:1, cls:["fighter"], fx:{dmg:2}, desc:"그란이 두드린 묵직한 도끼."},
-  silver_dagger:{name:"은빛 단검", slot:"weapon", type:"dagger", r:1, cls:["rogue"], fx:{atk:1, dmg:1}, pal:{m:"#a2a3ac", M:"#f4f2ea"}, desc:"달빛에 비추면 푸르게 빛난다."},
-  oak_staff:{name:"참나무 지팡이", slot:"weapon", type:"staff", r:1, cls:["wizard"], fx:{dmg:2}, pal:{g:"#7aa35a", G:"#dfe6d6"}, desc:"오래된 참나무 가지에 녹색 수정을 박았다."},
-  pilgrim_mace:{name:"순례자의 철퇴", slot:"weapon", type:"mace", r:1, cls:["cleric"], fx:{atk:1, heal:1}, pal:{m:"#dfe6d6", M:"#f4f2ea"}, desc:"성지 순례자들이 들고 다니던 철퇴."},
-  healer_robe:{name:"치유사의 법의", slot:"armor", type:"cloak", r:1, cls:["cleric","wizard"], fx:{ac:1, heal:1}, pal:{c:"#b6cbc0", C:"#f4f2ea", g:"#7aa35a"}, desc:"약초 냄새가 은은하게 밴 법의."},
-  guard_ring:{name:"수호의 반지", slot:"ring", type:"ring", r:2, fx:{ac:1, hp:4}, pal:{g:"#6e9198", G:"#dfe6d6"}, desc:"끼고 있으면 등 뒤가 든든하다."},
-  sage_amulet:{name:"현자의 목걸이", slot:"amulet", type:"amulet", r:2, fx:{int:1, wis:1, check:1}, pal:{m:"#344e66", M:"#557887", g:"#8a62a0", G:"#dfe6d6"}, desc:"셀린의 스승이 남긴 목걸이."},
-  wolfking_fang:{name:"잿송곳니 목걸이", slot:"amulet", type:"amulet", r:3, fx:{atk:2, dmg:1}, pal:{m:"#dfe6d6", M:"#f4f2ea", g:"#e04a3c", G:"#ffd678"}, desc:"늑대왕의 송곳니. 쥐면 사냥 본능이 깨어난다."},
-  queen_ring:{name:"거머리 여왕의 반지", slot:"ring", type:"ring", r:3, fx:{hp:8, heal:2}, pal:{m:"#5c3f72", M:"#8a62a0", g:"#7aa35a", G:"#b6cbc0"}, desc:"맥박처럼 미세하게 고동친다."},
-  foreman_blade:{name:"감독관의 대검", slot:"weapon", type:"sword", r:3, cls:["fighter"], fx:{atk:1, dmg:4}, pal:{m:"#6a6c78", M:"#a2a3ac", g:"#8fadaa"}, desc:"광산 감독관이 죽어서도 놓지 않던 대검."},
-  lamp_staff:{name:"심층 등불 지팡이", slot:"weapon", type:"staff", r:3, cls:["wizard"], fx:{atk:2, dmg:3}, pal:{g:"#ffd678", G:"#fff0b0"}, desc:"광산 가장 깊은 곳을 밝히던 등불을 끼웠다."},
-  deep_cloak:{name:"갱도의 망토", slot:"armor", type:"cloak", r:3, cls:["rogue","wizard"], fx:{ac:2, dex:1, hp:4}, pal:{c:"#283d55", C:"#426276", g:"#7fe3f0"}, desc:"어둠에 녹아드는 광부들의 비밀 망토."},
-  saint_mace:{name:"성자의 철퇴", slot:"weapon", type:"mace", r:3, cls:["cleric"], fx:{atk:2, dmg:2, heal:3}, pal:{m:"#fbb954", M:"#fff0b0", g:"#ffd678"}, desc:"성자의 유골함을 녹여 만들었다는 철퇴."},
-  orna_locket:{name:"오르나의 로켓", slot:"amulet", type:"amulet", r:2, fx:{check:2}, pal:{m:"#fbb954", M:"#fff0b0", g:"#8a62a0", G:"#dfe6d6"}, desc:"안에 빛바랜 초상화가 들어 있다."},
-  alpha_mantle:{name:"잿불 우두머리 판금", slot:"armor", type:"plate", r:4, cls:["fighter","cleric"], fx:{ac:3, hp:10, fireRes:1}, pal:{m:"#a6441f", M:"#e2762d", g:"#fbb954"}, desc:"불에 타지 않는 우두머리의 가죽을 판금에 덧댔다."},
-  ember_fang:{name:"잿불 송곳 단검", slot:"weapon", type:"dagger", r:4, cls:["rogue"], fx:{atk:3, dmg:3}, pal:{m:"#e2762d", M:"#ffd678", g:"#e04a3c"}, desc:"찌를 때마다 불씨가 튄다."},
-  phoenix_wand:{name:"불새 완드", slot:"weapon", type:"wand", r:4, cls:["wizard"], fx:{atk:2, dmg:5}, pal:{g:"#e04a3c", G:"#ffd678"}, desc:"잿불 사냥개 우두머리가 지키던 보물."},
-  flame_greatsword:{name:"불꽃 대검", slot:"weapon", type:"sword", r:4, cls:["fighter","cleric"], fx:{atk:2, dmg:5}, pal:{m:"#e2762d", M:"#ffd678", g:"#e04a3c"}, desc:"망루의 불길 속에서 벼려졌다."}
+// Each route is a line of encounters. Required scenes gate the next stretch.
+const areas = {
+  village: [
+    '불씨골 마을',
+    null,
+    '여관에서 채비하고 동쪽 숲길로 떠나세요.',
+    [
+      [38, 'inn', '꺼진 화로', 'fire'],
+      [121, 'board', '의뢰 게시판', 'board'],
+      [210, 'gran', '대장장이 그란', 'smith'],
+      [300, 'celin', '마법상인 셀린', 'merchant'],
+      [400, '>forest', '잿빛 숲길', 'sign'],
+    ],
+  ],
+  forest: [
+    '잿빛 숲길',
+    'village',
+    '덫과 늑대를 지나 갈림길로 향하세요.',
+    [
+      [126, 'trap', '풀숲의 쇳소리', 'trap', 1],
+      [225, 'ring', '반짝이는 물건', 'chest'],
+      [335, 'wolves', '잿털 늑대', 'wolf', 1],
+      [454, '!king', '늑대왕의 흔적', 'wolf'],
+      [560, '>fork', '세 갈래 길', 'sign'],
+    ],
+  ],
+  fork: ['갈림길', 'forest', '세 지역에서 전설의 유물을 찾으세요.', [[108, 'routes', '세 갈래 이정표', 'sign']]],
+  bog: [
+    '악취나는 늪',
+    'fork',
+    '안개 너머 널빤지 길을 따라가세요.',
+    [
+      [105, 'boards', '물에 잠긴 길', 'leech', 1],
+      [217, 'herbs', '푸른 약초', 'herb'],
+      [330, 'ghost', '안개 속의 등불', 'wraith', 1],
+      [470, '>roots', '썩은 뿌리 굴', 'door'],
+    ],
+  ],
+  roots: [
+    '썩은 뿌리 굴',
+    'bog',
+    '그레타의 세 시험을 통과하세요.',
+    [
+      [126, '!queen', '붉은 웅덩이', 'leech'],
+      [267, 'witch', '마녀 그레타', 'witch', 1],
+      [410, '<fork', '갈림길로', 'sign'],
+    ],
+  ],
+  mtn: [
+    '드워프 광산',
+    'fork',
+    '토린이 남긴 표식을 따라 갱도를 찾으세요.',
+    [
+      [93, 'miner', '수심 깊은 광부', 'miner', 1],
+      [205, 'bats', '박쥐 떼', 'bat', 1],
+      [328, 'hammer', '버려진 도구함', 'chest'],
+      [431, 'torin', '드워프 소년 토린', 'boy', 1],
+      [551, '>warren', '고블린 갱도', 'door'],
+    ],
+  ],
+  warren: [
+    '고블린 갱도',
+    'mtn',
+    '브론을 만나 그라크의 은신처를 찾으세요.',
+    [
+      [109, 'bron', '대장장이 브론', 'smith', 1],
+      [245, '!master', '부서진 작업대', 'skeleton'],
+      [422, 'tunnels', '세 갈래 갱도', 'door', 1],
+      [674, 'forge', '용철 모루', 'anvil', 1],
+      [800, '<fork', '갈림길로', 'sign'],
+    ],
+  ],
+  eyewood: [
+    '외눈박이 숲',
+    'fork',
+    '나무꾼의 경고를 듣고 트롤을 추적하세요.',
+    [
+      [125, 'logger', '외눈 표식', 'woodman', 1],
+      [253, 'watch', '숲의 눈', 'eyeRelic', 1],
+      [410, 'ambush', '트롤의 발자국', 'sign', 1],
+    ],
+  ],
+  trollcave: [
+    '트롤 굴',
+    'eyewood',
+    '소음이 두 번 쌓이기 전에 고르그를 기습하세요.',
+    [
+      [95, 'bones', '뼛조각 길', 'trap', 1],
+      [195, 'treasure', '트롤의 보물', 'chest', 1],
+      [305, 'sleep', '잠든 고르그', 'troll', 1],
+      [436, '<fork', '갈림길로', 'sign'],
+    ],
+  ],
+  eyewood_n: [
+    '밤의 외눈박이 숲',
+    'eyewood',
+    '함정을 준비하고 굶주린 고르그를 유인하세요.',
+    [
+      [99, 'snare', '덫 놓기', 'trap', 1],
+      [219, 'pitch', '불 함정', 'fire', 1],
+      [338, 'helpers', '주민의 도움', 'villager', 1],
+      [460, 'hungry', '굶주린 고르그', 'troll', 1],
+      [590, '<fork', '갈림길로', 'sign'],
+    ],
+  ],
+  hill: [
+    '탑 아래 언덕',
+    'fork',
+    '마지막 정비를 마치고 탑 문을 여세요.',
+    [
+      [116, 'moro', '떠돌이 상인 모로', 'merchant'],
+      [266, '!leader', '잿불 야영지', 'cultist'],
+      [428, 'gate', '탑의 봉인', 'door', 1],
+      [530, '>tower', '잿빛 탑', 'sign'],
+    ],
+  ],
+  tower: [
+    '잿빛 탑',
+    'hill',
+    '광신도의 홀을 지나 최상층으로 오르세요.',
+    [
+      [106, 'hall', '광신도의 홀', 'cultist', 1],
+      [256, 'library', '불탄 도서관', 'chest'],
+      [387, 'altar', '마지막 사당', 'shieldRelic'],
+      [546, '>nest', '잿날개의 둥지', 'door'],
+    ],
+  ],
+  nest: [
+    '잿날개의 둥지',
+    'tower',
+    '세 유물의 힘으로 바르쿠스를 쓰러뜨리세요.',
+    [[170, 'dragon', '잿날개 바르쿠스', 'dragon', 1]],
+  ],
 };
-Object.assign(ITEMS, NEW_ITEMS);
-Object.keys(NEW_ITEMS).forEach(k => { const it = ITEMS[k], ic = ICONS[it.type]; SPRITE_DEFS["it_" + k] = {p:{...ic.p, ...(it.pal || {})}, g:ic.g, em:it.r >= 2 ? ["g","G"] : []}; });
-SPRITE_DEFS.skillbook = {p:{c:"#5c3f72", C:"#8a62a0", p:"#dfe6d6", g:"#ffd678", G:"#fff0b0"}, em:["g","G"], g:["....cccccc..","...cCCCCCCc.","..cCgGGgCCc.","..cCCgGCCCc.","..cCgGGgCCc.","..cCCCCCCCc.","..cCCCCCCCc.","..cCCCCCCCc.","..cppppppcc.","..cppppppc..","...cccccc...","............"]};
-SPRITE_DEFS.bounty = {p:{w:"#dfe6d6", W:"#f4f2ea", r:"#e04a3c", b:"#61291a"}, g:["..bbbbbbbb..","..bWWWWWWb..","..bWrrrrWb..","..bWWWWWWb..","..bWwwwwWb..","..bWWWWWWb..","..bWwwwWWb..","..bWWWWWWb..","..bbbbbbbb..","....b..b....","....b..b....","............"]};
-const PRICE = [12, 30, 70, 150, 300];
-const priceOf = (key, shop) => { const p = PRICE[ITEMS[key].r]; return shop === "smith" && S.flags.smithDiscount ? Math.ceil(p*0.8) : p; };
-const sellOf = key => Math.max(3, Math.floor(PRICE[ITEMS[key].r]*0.4));
-
-// harder road: tougher foes, longer growth curve
-Object.values(FOES).forEach(f => { if (f.key === undefined){ f.hp = Math.round(f.hp*1.25); f.atk += 1; } });
-FOES.drake.hp = 130;
-XP_T.push(1400, 1900, 2500);
-
-/* ---------- appearance: gear recolors the hero sprite ---------- */
-const LOOK_KEYS = {fighter:{armor:["A","a","H","h"], weapon:["W","w"]}, wizard:{armor:["O","o"], weapon:["C"]}, rogue:{armor:["G","g"], weapon:["D"]}, cleric:{armor:["W","w"], weapon:["M","m"]}};
-const LOOK = {dwarf_plate:["#e2762d","#a6441f"], alpha_mantle:["#e04a3c","#82341c"], chainmail:["#dfe6d6","#8fadaa"]};
-function lookCols(it, slot){ const p = it.pal || {}; const key = Object.keys(ITEMS).find(k => ITEMS[k] === it); if (LOOK[key]) return LOOK[key];
-  if (slot === "armor") return [p.C || p.M || "#a2a3ac", p.c || p.m || "#6a6c78"];
-  return [p.M || p.G || p.g || "#f4f2ea", p.m || p.g || p.G || "#a2a3ac"]; }
-function heroKey(h){
-  if (!h || !h.eq || !S.items) return h ? h.cls : "fighter";
-  const it = sl => { const uid = h.eq[sl], o = uid && S.items[uid]; return o ? o.key : null; };
-  const a = it("armor"), w = it("weapon");
-  const plain = k => !k || ITEMS[k].r === 0;
-  if (plain(a) && plain(w)) return h.cls;
-  const key = `hero_${h.cls}_${a || "-"}_${w || "-"}`;
-  if (!SPRITE_DEFS[key]){
-    const base = SPRITE_DEFS[h.cls], K = LOOK_KEYS[h.cls], pal = {}, em = [...(base.em || [])];
-    if (!plain(a)){ const [lt, dk] = lookCols(ITEMS[a], "armor"); K.armor.forEach((ch, n) => pal[ch] = n % 2 ? dk : lt); }
-    if (!plain(w)){ const [lt, dk] = lookCols(ITEMS[w], "weapon"); K.weapon.forEach((ch, n) => pal[ch] = n % 2 ? dk : lt); if (ITEMS[w].r >= 2) em.push(...K.weapon); }
-    SPRITE_DEFS[key] = {...base, p:{...base.p, ...pal}, em};
-  }
-  return key;
-}
-// rare rings/amulets give the wearer a faint aura
-function heroAura(h){ let best = null;
-  ["ring","amulet"].forEach(sl => { const uid = h.eq && h.eq[sl], o = uid && S.items[uid], it = o && ITEMS[o.key]; if (it && it.r >= 2 && (!best || it.r > best.r)) best = it; });
-  if (!best) return null; const c = col((best.pal && (best.pal.g || best.pal.M)) || "#fbb954"); return [11, 10, 16 + best.r*3, [c[0]/255, c[1]/255, c[2]/255]]; }
-
-/* ---------- skills (learned from books) ---------- */
-const SKILLS = {
-  whirl:{cls:"fighter", name:"회전베기", kind:"strike", extra:[6,6], hit:2, style:"heavy", uses:1, price:60, desc:"명중 +2 · 명중 시 피해 +2d6"},
-  shieldwall:{cls:"fighter", name:"방패 진형", kind:"guard", val:3, turns:2, uses:1, price:70, desc:"2라운드 동안 파티 방어도 +3"},
-  stunblow:{cls:"fighter", name:"기절의 일격", kind:"strike", extra:[6], stun:true, style:"heavy", uses:1, price:110, desc:"명중 시 피해 +1d6 · 적이 한 턴 쉰다"},
-  twinstab:{cls:"rogue", name:"연속 찌르기", kind:"strike", extra:[4,4], adv:true, style:"stab", uses:2, price:60, desc:"d20 두 개 중 높은 눈 · 명중 시 +2d4"},
-  poison:{cls:"rogue", name:"독 바르기", kind:"strike", extra:[], poison:3, style:"stab", uses:1, price:80, desc:"명중 시 3라운드 동안 매 턴 1d6 독 피해"},
-  smoke:{cls:"rogue", name:"연막탄", kind:"guard", val:4, turns:1, uses:1, price:50, desc:"1라운드 동안 파티 방어도 +4"},
-  icelance:{cls:"wizard", name:"얼음 창", kind:"auto", dice:[8,8], style:"missiles", uses:1, price:70, desc:"반드시 명중 · 2d8+피해 보정"},
-  fireball:{cls:"wizard", name:"화염구", kind:"auto", dice:[6,6,6,6], style:"firebolt", uses:1, price:130, desc:"반드시 명중 · 4d6+피해 보정"},
-  barrier:{cls:"wizard", name:"마력 방벽", kind:"guard", val:3, turns:2, uses:1, price:70, desc:"2라운드 동안 파티 방어도 +3"},
-  bless:{cls:"cleric", name:"축복", kind:"bless", val:2, turns:3, uses:1, price:60, desc:"3라운드 동안 파티 명중 +2"},
-  massheal:{cls:"cleric", name:"치유의 물결", kind:"heal", dice:[8], uses:1, price:110, desc:"파티 전원 1d8+지혜 회복 · 쓰러진 동료도 일으킨다"},
-  smite:{cls:"cleric", name:"성스러운 일격", kind:"strike", extra:[8,8], style:"smash", uses:1, price:90, desc:"명중 시 피해 +2d8"}
+const patrols = {
+  forest: 'wolf',
+  bog: 'leech',
+  roots: 'wraith',
+  mtn: 'bat',
+  warren: 'scout',
+  eyewood: 'wolf',
+  eyewood_n: 'wraith',
+  trollcave: 'bat',
+  hill: 'cultist',
+  tower: 'cultist',
 };
-const acOf = h => h.ac + (S.battle && S.battle.guard && S.battle.guard.t > 0 ? S.battle.guard.v : 0);
-const blessOf = () => S.battle && S.battle.bless && S.battle.bless.t > 0 ? S.battle.bless.v : 0;
-
-/* ---------- shops ---------- */
-SPRITE_DEFS.smith = {...SPRITE_DEFS.dwarf, p:{...SPRITE_DEFS.dwarf.p, H:"#61291a", h:"#452017", B:"#344e66", b:"#283d55", A:"#82341c", a:"#61291a"}};
-SPRITE_DEFS.selin = {...SPRITE_DEFS.orna, p:{...SPRITE_DEFS.orna.p, P:"#283d55", p:"#1f2f45", F:"#7fe3f0", R:"#344e66", r:"#1f2f45"}, em:["F"]};
-Object.assign(SPEAKERS, {smith:{name:"대장장이 그란", spr:"smith"}, selin:{name:"마법상인 셀린", spr:"selin"}, board:{name:"현상금 게시판", spr:"bounty"}});
-const SHOPS = {
-  smith:{name:"대장장이 그란", spr:"smith", greet:"쇠는 거짓말을 안 하지. 골라 봐.", goods:["battle_axe","steel_sword","silver_dagger","pilgrim_mace","chainmail","leather","guard_ring","str_ring","dex_ring"], books:["whirl","shieldwall","stunblow","twinstab","poison","smoke"]},
-  mage:{name:"마법상인 셀린", spr:"selin", greet:"주문은 책에서, 힘은 지팡이에서. 둘 다 여기 있어요.", goods:["oak_staff","star_staff","fire_wand","mage_robe","healer_robe","wis_ring","sage_amulet"], books:["icelance","fireball","barrier","bless","massheal","smite"]},
-  inn:{name:"여관 카운터", spr:"orna", greet:"물약이랑 부적은 넉넉히 챙겨 가. 돌아오는 놈이 이기는 거야.", goods:[], supplies:true},
-  moro:{name:"떠돌이 상인 모로", spr:"merchant", greet:"또 만났구려! 이번엔 귀한 물건도 좀 있소.", goods:["venom_dagger","shadow_cloak","luck_ring","fairy_amulet","flame_axe"], supplies:true}
+const errands = {
+  ring: ['오르나의 반지', '잿빛 숲길', '잃어버린 반지', '오르나'],
+  herbs: ['셀린의 약초', '악취나는 늪', '안개꽃', '셀린'],
+  hammer: ['그란의 망치', '드워프 광산', '룬 망치', '그란'],
 };
-const SUPPLIES = {potion:{name:"회복 물약", price:12, desc:"2d4+2 회복"}, luck:{name:"행운 토큰", price:30, desc:"실패한 굴림을 다시 던진다"}};
-function shopHere(id){ const at = S.world && AREAS[S.world.at] && AREAS[S.world.at].id; return S.nodeId === "hub" && (at === "town" ? ["smith","mage","inn"].includes(id) : at === "forest" && id === "moro"); }
-
-/* ---------- areas ---------- */
-// the world branches: past the forest fork lie three regions (a field, then its dungeon), each guarding one relic.
-// par = the area you came from (left exit); opens = areas that open when this one is cleared
-const AREAS = [
-  {id:"town", name:"불씨골 마을", bg:"tavern", icon:"orna", tier:0},
-  {id:"forest", name:"잿빛 숲길", bg:"forest", entry:"road", icon:"wolf", par:"town", tier:1, opens:["swamp","mine","eyewood"]},
-  {id:"swamp", name:"악취나는 늪", bg:"bog", entry:"bog_enter", icon:"leech", par:"forest", tier:2, region:"shield"},
-  {id:"roots", name:"썩은 뿌리 굴", bg:"roots", entry:"root_maze", icon:"wraith", par:"swamp", tier:3, region:"shield", dungeon:1},
-  {id:"mine", name:"드워프 광산", bg:"mtn", entry:"mine_road", icon:"thorin", par:"forest", tier:2, region:"sword"},
-  {id:"warren", name:"고블린 갱도", bg:"warren", entry:"war_trap", icon:"grak", par:"mine", tier:3, region:"sword", dungeon:1},
-  {id:"eyewood", name:"외눈박이 숲", bg:"eyewood", entry:"eye_totem", icon:"woodcutter", par:"forest", tier:2, region:"eye"},
-  {id:"trollcave", name:"트롤 굴", bg:"trollcave", entry:"tc_bones", icon:"bat", par:"eyewood", tier:3, region:"eye", dungeon:1},
-  {id:"camp", name:"탑 아래 언덕", bg:"camp", entry:"camp", icon:"hound", par:"forest", tier:5},
-  {id:"tower", name:"잿빛 탑", bg:"gate", entry:"gate", icon:"gargoyle", par:"camp", tier:6},
-  {id:"lair", name:"잿날개의 둥지", bg:"lair", entry:"lair", icon:"drake", par:"tower", tier:7}
-];
-const AREA_BY_ENTRY = {}; AREAS.forEach((a, i) => { if (a.entry) AREA_BY_ENTRY[a.entry] = i; });
-const AREA_I = id => AREAS.findIndex(a => a.id === id);
-const parentOf = ai => AREAS[ai] && AREAS[ai].par ? AREA_I(AREAS[ai].par) : -1;
-const childrenOf = ai => AREAS.map((a, i) => i).filter(i => parentOf(i) === ai);
-const isOpen = ai => !!(S.world && S.world.open && S.world.open[ai]);
-const newWorld = () => ({at:0, open:{0:true}, entered:{0:true}, cleared:{}, stage:{}});
-// the three relics: owning all of them opens the road to the tower
-const RELICS = ["relic_shield", "relic_sword", "relic_eye"];
-const relicCount = () => RELICS.filter(k => S.flags && S.flags[k]).length;
-// clearing an area opens the roads it leads to
-function openFrom(ai){ const w = S.world; (AREAS[ai].opens || []).forEach(id => { w.open[AREA_I(id)] = true; }); }
-const SEARCH = {
-  forest:{label:"덤불 속을 뒤진다", stat:"wis", dc:12, fx:{gold:20, item:"copper_ring"}, ok:"쓰러진 나무 밑동에서 사냥꾼이 숨겨 둔 주머니를 찾았다.", no:"가시에 긁히기만 하고 아무것도 찾지 못했다."},
-  swamp:{label:"썩은 통나무 속을 들여다본다", stat:"wis", dc:13, fx:{item:"sage_amulet"}, ok:"통나무 안에서 누군가 잃어버린 목걸이가 반짝인다.", no:"거머리 알만 잔뜩 붙어 있다. 으."},
-  mine:{label:"무너진 갱도 틈을 비춘다", stat:"int", dc:14, fx:{gold:60, luck:1}, ok:"광부들이 숨겨 둔 금화 주머니와 네잎 부적!", no:"돌가루만 쏟아진다."},
-  camp:{label:"타다 남은 짐더미를 뒤진다", stat:"wis", dc:14, fx:{item:"guard_ring", potion:1}, ok:"불에 그을린 상자 안에 반지 하나와 물약이 남아 있다.", no:"재와 숯뿐이다."},
-  tower:{label:"탑 외벽의 균열을 살핀다", stat:"int", dc:15, fx:{gold:80, luck:1}, ok:"벽돌 하나가 빠지며 오래된 금고가 드러난다!", no:"벽돌은 꿈쩍도 하지 않는다."}
-};
-Object.entries(SEARCH).forEach(([id, s]) => {
-  const bg = AREAS[AREA_I(id)].bg;
-  NODES["srch_" + id + "_ok"] = {bg, fx:{...s.fx, flag:"srch_" + id, xp:25}, art:{bg, u:P2, o:"chest", c:[60,40,200,112], cap:"숨겨진 물건"}, lines:[s.ok], next:"hub", nextLabel:"돌아간다"};
-  NODES["srch_" + id + "_no"] = {bg, fx:{flag:"srch_" + id}, lines:[s.no, "이곳에서 더 찾을 건 없어 보인다."], next:"hub", nextLabel:"돌아간다"};
-});
-const HUB_TEXT = {
-  town:["불씨골 마을 광장. 여관 「꺼진 화로」 굴뚝에서 장작 연기가 오른다.", "대장간 망치 소리와 마법상점의 풍경 소리가 섞여 들린다."],
-  forest:["잿빛 숲길. 늑대 울음은 멀어졌고 바람에 나뭇잎이 바스락거린다."],
-  swamp:["악취나는 늪. 썩은 거품이 터질 때마다 누런 안개가 피어오른다."],
-  roots:["썩은 뿌리 굴. 뼈 풍경이 바람도 없이 달그락거린다."],
-  mine:["드워프 광산 마을 무쇠골. 빈 돌집들 사이로 찬 산바람이 분다."],
-  warren:["고블린 갱도. 멀리서 킥킥대는 소리와 물방울 소리가 섞여 울린다."],
-  eyewood:["외눈박이 숲. 나무마다 새겨진 외눈이 일행을 내려다본다."],
-  trollcave:["트롤 굴. 비릿한 냄새와 축축한 한기가 뼛속까지 스민다."],
-  camp:["탑 아래 언덕. 꺼진 모닥불 자리 너머로 잿빛 탑이 우뚝 서 있다."],
-  tower:["잿빛 탑 1층. 계단 위에서 뜨거운 바람이 내려온다."],
-  lair:["잿날개의 둥지."]
-};
-// what the town says, by how many relics the party holds
-const PROGRESS_TEXT = ["", "마을 사람들이 일행을 알아보고 손을 흔든다. 「유물을 찾았다며?」", "아이들이 일행의 무용담을 흉내 내며 뛰어논다. 나무 막대가 용살의 검이란다.", "대장간 앞에 일행의 이름을 새긴 나무판이 걸렸다. 마을 전체가 숨을 죽이고 탑 쪽을 바라본다."];
-
-/* ---------- quests: bounties & favors ---------- */
-const QUESTS = {
-  wolfking:{kind:"bounty", name:"늑대왕 잿송곳니", area:"forest", after:"forest", gold:90, xp:160, dungeon:{label:"늑대 굴로 들어간다 (현상금)", to:"den_1"}, desc:"숲 북쪽 굴에 사는 흰 늑대. 가축 스무 마리를 물어 갔다."},
-  queen:{kind:"bounty", name:"늪의 거머리 여왕", area:"swamp", after:"swamp", gold:130, xp:220, dungeon:{label:"가라앉은 사원으로 (현상금)", to:"temple_1"}, desc:"늪 한가운데 가라앉은 사원에 사람만 한 거머리가 산다."},
-  foreman:{kind:"bounty", name:"해골 감독관 모르그", area:"mine", after:"mine", gold:170, xp:280, dungeon:{label:"깊은 갱도로 내려간다 (현상금)", to:"deep_1"}, desc:"광산 가장 깊은 곳에서 죽은 광부들을 부리는 감독관."},
-  alpha:{kind:"bounty", name:"잿불 우두머리", area:"camp", after:"camp", gold:220, xp:340, dungeon:{label:"불탄 망루에 오른다 (현상금)", to:"watch_1"}, desc:"탑 아래 망루에 둥지를 튼 거대한 잿불 사냥개."},
-  ring:{kind:"favor", giver:"orna", name:"오르나의 반지", area:"eyewood", after:"forest", desc:"오르나가 젊은 시절 외눈박이 숲 개울가에서 잃어버린 결혼반지."},
-  herb:{kind:"favor", giver:"selin", name:"셀린의 달빛 약초", area:"swamp", after:"forest", desc:"악취나는 늪에서만 자라는 달빛 약초가 필요하다."},
-  hammer:{kind:"favor", giver:"smith", name:"그란의 망치", area:"mine", after:"mine", desc:"광산이 무너질 때 두고 온 그란 아버지의 망치."}
-};
-const qState = q => (S.quests || {})[q];
-const qOpen = q => { const Q = QUESTS[q]; return S.world && S.world.cleared[AREA_I(Q.after)]; };
-
-/* ---------- dungeon & quest content ---------- */
-SPRITE_DEFS.alphawolf = {p:{...SPRITE_DEFS.wolf.p, g:"#dfe6d6", G:"#8fadaa", w:"#f4f2ea", e:"#e04a3c"}, em:["e"], flat:["n"], g:SPRITE_DEFS.wolf.g};
-SPRITE_DEFS.queen = {p:{...SPRITE_DEFS.leech.p, G:"#5c3f72", g:"#8a62a0", d:"#3a2850", y:"#e04a3c"}, em:["e","y"], g:SPRITE_DEFS.leech.g};
-SPRITE_DEFS.foreman = {p:{...SPRITE_DEFS.skeleton.p, W:"#b6cbc0", w:"#6a6c78", e:"#e04a3c", M:"#344e66", P:"#a2a3ac"}, em:["e","F"], flat:["k"], g:SPRITE_DEFS.skeleton.g};
-SPRITE_DEFS.alphahound = {p:{...SPRITE_DEFS.hound.p, g:"#3a2850", G:"#241a33", w:"#e04a3c", e:"#ffd678"}, em:["e","w"], flat:["n"], g:SPRITE_DEFS.wolf.g};
-Object.assign(SPR_SCALE, {alphawolf:2, queen:2, foreman:2, alphahound:2});
-Object.assign(FOES, {
-  pack:{name:"굴의 늑대 떼", sprite:"wolf", count:3, hp:34, ac:13, atk:5, dmg:[6], dmgB:2, verb:"물어뜯기", xp:90, loot:["wolf_fang","leather","silver_dagger"], intro:"어둠 속에서 늑대 세 마리가 동시에 달려든다!"},
-  wolfking:{name:"늑대왕 잿송곳니", sprite:"alphawolf", count:1, hp:66, ac:14, atk:6, dmg:[8,6], dmgB:2, verb:"송곳니 찢기", xp:200, intro:"흰 늑대가 몸을 일으킨다. 굴 전체가 낮은 울림으로 떨린다!"},
-  leech_elite:{name:"사원 거머리", sprite:"leech", count:3, hp:36, ac:12, atk:5, dmg:[6], dmgB:2, verb:"달라붙어 빨기", xp:100, loot:["wis_ring","healer_robe"], intro:"제단 아래 검은 물에서 굵은 거머리들이 솟아오른다!"},
-  queen:{name:"거머리 여왕", sprite:"queen", count:1, hp:78, ac:13, atk:6, dmg:[6,6], dmgB:2, verb:"빨대 촉수", xp:240, regen:4, intro:"제단이 무너지며 사람만 한 거머리가 몸을 일으킨다!"},
-  skel_elite:{name:"해골 광부 정예", sprite:"skeleton", count:3, hp:44, ac:14, atk:5, dmg:[8], dmgB:2, verb:"곡괭이 내려찍기", xp:120, loot:["steel_sword","chainmail","star_staff"], intro:"녹슨 투구를 쓴 해골들이 대열을 맞춰 다가온다!"},
-  foreman:{name:"해골 감독관 모르그", sprite:"foreman", count:1, hp:92, ac:16, atk:7, dmg:[8,8], dmgB:3, verb:"채찍 곡괭이", xp:300, intro:"「일해라... 영원히...」 감독관의 눈구멍에서 붉은 빛이 타오른다!"},
-  hounds_elite:{name:"망루의 사냥개", sprite:"hound", count:3, hp:44, ac:13, atk:6, dmg:[8], dmgB:2, verb:"불꽃 이빨", xp:130, loot:["fire_wand","flame_axe"], intro:"불붙은 계단 위에서 사냥개들이 짖어 댄다!"},
-  alphahound:{name:"잿불 우두머리", sprite:"alphahound", count:1, hp:110, ac:16, atk:7, dmg:[8,8], dmgB:3, verb:"용암 송곳니", xp:360, breath:true, intro:"우두머리가 아가리를 벌리자 망루 전체가 붉게 물든다!"}
-});
-// regeneration is gentler, and fire stops it (D&D trolls)
-FOES.troll.regen = [6]; FOES.queen.regen = [8];
-const FIRE_GEAR = new Set(["flame_axe", "fire_wand", "flame_greatsword", "phoenix_wand", "ember_fang"]);
-const fireHit = (h, style) => style === "firebolt" || !!(h.eq && h.eq.weapon && S.items[h.eq.weapon] && FIRE_GEAR.has(S.items[h.eq.weapon].key));
-Object.assign(FOE_STYLE, {pack:"bite", wolfking:"bite", leech_elite:"drain", queen:"drain", skel_elite:"smash", foreman:"smash", hounds_elite:"bite", alphahound:"claw"});
-Object.assign(NODES, {
-  inn_rest:{bg:"tavern", show:["orna"], fx:{heal:"full"}, lines:["따뜻한 수프와 푹신한 짚 침대. 일행은 오랜만에 깊이 잠들었다.", ["orna","잘 잤나? 얼굴이 좀 펴졌구먼."]], next:"hub", nextLabel:"광장으로 나간다"},
-  // 늑대 굴
-  den_1:{bg:"forest", art:{bg:"forest", u:[["alphawolf",200]], o:"eyes2", c:[120,50,200,112], cap:"굴 안쪽의 흰 그림자"}, lines:["숲 북쪽, 뿌리 사이로 뚫린 커다란 굴. 입구에 짐승 뼈가 수북하다.", "안쪽 어둠에서 여러 쌍의 눈이 번뜩인다."], prompt:"어떻게 들어갈까?", choices:[
-    {t:"check", label:"바람을 등지고 몰래 접근한다", stat:"dex", dc:14, pass:"den_2", fail:"den_pack"},
-    {t:"battle", label:"횃불을 들고 정면으로 쳐들어간다", foe:"pack", win:"den_2"},
-    {t:"go", label:"오늘은 물러난다", to:"hub"}]},
-  den_pack:{bg:"forest", show:["wolf","wolf","wolf"], lines:["마른 가지가 발밑에서 부러졌다! 늑대 떼가 한꺼번에 몸을 일으킨다."], choices:[{t:"battle", label:"싸운다", foe:"pack", win:"den_2"}]},
-  den_2:{bg:"forest", show:["alphawolf"], lines:["굴 가장 안쪽. 달빛이 새어 드는 바위 위에 흰 늑대가 앉아 있다.", "잿송곳니. 다른 늑대보다 두 배는 크다. 금빛 눈이 일행을 하나하나 훑는다."], prompt:"늑대왕이 일어선다.", choices:[
-    {t:"battle", label:"현상금을 받으러 왔다!", foe:"wolfking", win:"den_win"}, {t:"go", label:"뒷걸음질로 빠져나간다", to:"hub"}]},
-  den_win:{bg:"forest", fx:{gold:40, item:"wolfking_fang", qdone:"wolfking"}, art:{bg:"forest", u:P2, o:"chest", c:[60,40,200,112], cap:"늑대왕의 보물"}, lines:["잿송곳니가 길게 울부짖고 쓰러졌다.", "바위 틈에서 늑대왕이 모아 둔 반짝이는 것들을 찾았다."], next:"hub", nextLabel:"굴을 나선다"},
-  // 가라앉은 사원
-  temple_1:{bg:"swamp", art:{bg:"swamp", u:P2, o:"riddle", c:[60,40,200,112], cap:"반쯤 가라앉은 사원"}, lines:["안개를 헤치자 반쯤 물에 잠긴 사원이 나타난다. 문틀에 오래된 문자가 새겨져 있다."], prompt:"문자를 읽어 볼까?", choices:[
-    {t:"check", label:"고대 문자를 해독한다", stat:"int", dc:13, pass:"temple_2", fail:"temple_trap"},
-    {t:"go", label:"그냥 들어간다", to:"temple_trap"}, {t:"go", label:"돌아간다", to:"hub"}]},
-  temple_trap:{bg:"swamp", fx:{dmg:"2d6", who:"all"}, art:{bg:"swamp", u:P2, o:"spikes", c:[60,40,200,112], cap:"가시 함정"}, lines:["바닥 돌판이 꺼지며 녹슨 가시가 튀어나온다!"], next:"temple_2", nextLabel:"이를 악물고 나아간다"},
-  temple_2:{bg:"swamp", show:["leech","leech","leech"], lines:["제단으로 이어지는 복도. 검은 물이 출렁이더니 굵은 거머리들이 기어오른다."], choices:[{t:"battle", label:"싸운다", foe:"leech_elite", win:"temple_3"}]},
-  temple_3:{bg:"swamp", show:["queen"], lines:["무너진 제단 위, 사람만 한 거머리가 숨 쉬듯 부풀었다 줄어든다.", "여왕이다. 상처를 입어도 금세 아문다고 한다. 빠르게 끝내야 한다."], choices:[{t:"battle", label:"여왕을 친다!", foe:"queen", win:"temple_win"}, {t:"go", label:"물러난다", to:"hub"}]},
-  temple_win:{bg:"swamp", fx:{gold:60, item:"queen_ring", qdone:"queen"}, lines:["여왕이 터지듯 쪼그라들자 사원 안의 물이 맑아진다.", "제단 밑에서 여왕이 삼켰던 반지가 굴러 나왔다."], next:"hub", nextLabel:"사원을 나선다"},
-  // 깊은 갱도
-  deep_1:{bg:"cave", art:{bg:"cave", u:P2, o:"rubble", c:[60,40,200,112], cap:"무너진 갱도"}, lines:["광산 가장 깊은 곳으로 이어지는 갱도가 바위에 막혀 있다."], prompt:"어떻게 지나갈까?", choices:[
-    {t:"check", label:"바위를 들어 옮긴다", stat:"str", dc:14, pass:"deep_2", fail:"deep_rocks"},
-    {t:"check", label:"버팀목 구조를 살펴 빈틈을 찾는다", stat:"int", dc:14, pass:"deep_2", fail:"deep_rocks"},
-    {t:"go", label:"돌아간다", to:"hub"}]},
-  deep_rocks:{bg:"cave", fx:{dmg:"2d6", who:"roller"}, lines:["바위가 미끄러지며 돌무더기가 쏟아졌다! 겨우 길은 났다."], next:"deep_2", nextLabel:"먼지를 털고 나아간다"},
-  deep_2:{bg:"cave", show:["skeleton","skeleton","skeleton"], lines:["넓은 채굴장. 녹슨 투구를 쓴 해골들이 곡괭이를 멈추고 일제히 고개를 돌린다."], choices:[{t:"battle", label:"싸운다", foe:"skel_elite", win:"deep_3"}]},
-  deep_3:{bg:"cave", show:["foreman"], fx:{flag:"hammerFound"}, lines:["채굴장 끝, 거대한 해골이 녹슨 망치 하나를 깔고 앉아 있다. 손잡이에 「그란」이라고 새겨져 있다.", "「일해라... 영원히...」"], choices:[{t:"battle", label:"감독관을 쓰러뜨린다!", foe:"foreman", win:"deep_win"}, {t:"go", label:"망치만 챙겨 도망친다", to:"hub"}]},
-  deep_win:{bg:"cave", fx:{gold:80, qdone:"foreman", loot:["foreman_blade","lamp_staff","deep_cloak","saint_mace"]}, art:{bg:"cave", u:P2, o:"chest", c:[60,40,200,112], cap:"감독관의 금고"}, lines:["감독관이 무너지자 해골들도 하나둘 흙으로 돌아간다.", "감독관이 지키던 금고 안에 광산 최고의 장비가 잠들어 있었다."], next:"hub", nextLabel:"광산을 나선다"},
-  // 불탄 망루
-  watch_1:{bg:"camp", art:{bg:"camp", u:P2, o:"fire", c:[60,40,200,112], cap:"불타는 망루 계단"}, lines:["탑 아래 낡은 망루. 계단 곳곳에서 아직도 불길이 타오른다."], prompt:"불길을 어떻게 지날까?", choices:[
-    {t:"check", label:"불길 사이를 재빨리 뛰어오른다", stat:"dex", dc:14, pass:"watch_2", fail:"watch_burn"},
-    {t:"check", label:"젖은 망토를 덮고 버틴다", stat:"con", dc:14, pass:"watch_2", fail:"watch_burn"},
-    {t:"go", label:"돌아간다", to:"hub"}]},
-  watch_burn:{bg:"camp", fx:{dmg:"2d6", who:"all", fire:true}, lines:["불길이 옷자락을 핥았다! 모두 화상을 입었다."], next:"watch_2", nextLabel:"계속 오른다"},
-  watch_2:{bg:"camp", show:["hound","hound","hound"], lines:["망루 중간층. 사냥개들이 불붙은 꼬리를 흔들며 길을 막는다."], choices:[{t:"battle", label:"싸운다", foe:"hounds_elite", win:"watch_3"}]},
-  watch_3:{bg:"camp", show:["alphahound"], lines:["꼭대기. 검붉은 털의 거대한 사냥개가 숨을 몰아쉰다. 콧김마다 불꽃이 튄다.", "세 번에 한 번은 불을 뿜는다고 했다. 대비하자."], choices:[{t:"battle", label:"우두머리를 쓰러뜨린다!", foe:"alphahound", win:"watch_win"}, {t:"go", label:"물러난다", to:"hub"}]},
-  watch_win:{bg:"camp", fx:{gold:100, qdone:"alpha", loot:["alpha_mantle","ember_fang","phoenix_wand","flame_greatsword"]}, art:{bg:"camp", u:P2, o:"chest", c:[60,40,200,112], cap:"우두머리의 보물"}, lines:["우두머리가 쓰러지자 망루의 불길이 한꺼번에 사그라든다.", "잿더미 속에서 불에도 녹지 않은 장비가 모습을 드러냈다."], next:"hub", nextLabel:"망루를 내려간다"},
-  // favors
-  ring_search:{bg:"eyewood", art:{bg:"eyewood", u:P2, o:"glint", c:[60,40,200,112], cap:"진흙 속 반짝임"}, lines:["오르나가 말한 개울가 둑 아래. 진흙 속 어딘가에 반지가 있을 것이다."], choices:[
-    {t:"check", label:"손으로 진흙을 더듬는다", stat:"dex", dc:12, pass:"ring_found", fail:"ring_leech"}, {t:"go", label:"나중에 찾는다", to:"hub"}]},
-  ring_leech:{bg:"eyewood", fx:{dmg:"1d6", who:"roller"}, lines:["진흙 속에서 무언가가 손가락을 물었다! 하지만 손끝에 둥근 것이 걸렸다."], next:"ring_found", nextLabel:"끌어올린다"},
-  ring_found:{bg:"eyewood", fx:{flag:"ringFound", xp:30}, lines:["진흙을 닦아 내자 작은 금반지가 나온다. 안쪽에 「오르나에게」라고 새겨져 있다."], next:"hub", nextLabel:"반지를 챙긴다"},
-  herb_search:{bg:"bog", art:{bg:"bog", u:P2, o:"sparkle", c:[60,40,200,112], cap:"달빛 약초"}, lines:["안개가 걷힌 웅덩이 가장자리에 은빛으로 빛나는 풀이 보인다. 달빛 약초다."], choices:[
-    {t:"check", label:"뿌리째 조심스럽게 캔다", stat:"wis", dc:13, pass:"herb_found", fail:"herb_fight"}, {t:"go", label:"나중에 온다", to:"hub"}]},
-  herb_fight:{bg:"bog", show:["leech","leech","leech"], lines:["뿌리를 잡아당기자 웅덩이 속 거머리들이 깨어났다!"], choices:[{t:"battle", label:"싸운다", foe:"leeches", win:"herb_found"}]},
-  herb_found:{bg:"bog", fx:{flag:"herbFound", xp:30}, lines:["달빛 약초를 무사히 캤다. 셀린에게 가져가자."], next:"hub", nextLabel:"약초를 챙긴다"}
-});
-
-/* ---------- dynamic places: area hub, bounty board, town talks ---------- */
-function dyn(id, fn){ Object.defineProperty(NODES, id, {get:fn, enumerable:false, configurable:true}); }
-function travelChoices(ch){
-  const w = S.world, at = w.at, p = parentOf(at);
-  if (p >= 0) ch.push({t:"travel", to:p, poi:"exitL", label:`${ro(AREAS[p].name)} 돌아간다`});
-  if (p > 0) ch.push({t:"travel", to:0, poi:"exitL", label:"마을로 곧장 귀환한다"});
-  childrenOf(at).filter(isOpen).forEach(c => ch.push({t:"travel", to:c, poi:"exitR", label:`${ro(AREAS[c].name)} ${w.entered[c] ? "간다" : "처음 가 본다"}`}));
+const bounties = ['king', 'queen', 'master', 'leader'],
+  allTasks = [...Object.keys(errands), ...bounties];
+const taskName = (k) => errands[k]?.[0] || enemies[k][0] + ' 현상금';
+function unlock(id) {
+  if (!s.open.includes(id)) s.open.push(id);
 }
-const DEN_NAME = {wolfking:"늑대 굴 입구", queen:"가라앉은 사원", foreman:"깊은 갱도 입구", alpha:"불탄 망루"};
-const regionHub = [];   // regions.js adds the region-specific spots (Greta, Bron, the side tunnels…)
-// the area itself: the party walks it (walk.js); every choice here is tied to a spot on the street (poi)
-dyn("hub", () => {
-  const w = S.world || newWorld(), a = AREAS[w.at], ch = [];
-  if (a.id === "town"){
-    const herb = qState("herb") || qOpen("herb"), hammer = qState("hammer") || qOpen("hammer");
-    ch.push({t:"shop", shop:"smith", poi:"smith", label:"장비 · 전투 기술서 거래"});
-    if (hammer && qState("hammer") !== "claimed") ch.push({t:"go", to:"talk_town", poi:"smith", label:"그란의 부탁"});
-    ch.push({t:"go", to:"board", poi:"board", label:"현상금 쪽지를 본다"});
-    ch.push({t:"shop", shop:"mage", poi:"selin", label:"지팡이 · 마법 기술서 거래"});
-    if (herb && qState("herb") !== "claimed") ch.push({t:"go", to:"talk_town", poi:"selin", label:"셀린의 부탁"});
-    ch.push({t:"go", to:"talk_orna", poi:"inn", label:"오르나와 이야기한다"}, {t:"shop", shop:"inn", poi:"inn", label:"물약 · 행운 토큰 사기"},
-      {t:"go", to:"inn_rest", cost:10, poi:"inn", label:"하룻밤 쉰다 (HP 회복)"});
-  } else {
-    if (a.id === "forest" && (S.flags.seenMerchant || w.cleared[w.at])) ch.push({t:"shop", shop:"moro", poi:"moro", label:"수레의 물건을 본다"});
-    Object.entries(QUESTS).forEach(([q, Q]) => { if (Q.area === a.id && Q.kind === "bounty" && qState(q) === "active") ch.push({t:"go", to:Q.dungeon.to, poi:"dungeon", pn:DEN_NAME[q], pd:`${Q.desc} 들어가면 쉽게 돌아 나올 수 없다.`, label:Q.dungeon.label}); });
-    if (a.id === "eyewood" && qState("ring") === "active" && !S.flags.ringFound) ch.push({t:"go", to:"ring_search", poi:"spot", pn:"개울가 둑 아래", pd:"오르나가 반지를 잃어버렸다는 자리다. 진흙 속에서 무언가 반짝인다.", label:"진흙을 뒤진다 (오르나의 반지)"});
-    regionHub.forEach(fn => fn(a, w, ch));
-    if (a.id === "swamp" && qState("herb") === "active" && !S.flags.herbFound) ch.push({t:"go", to:"herb_search", poi:"spot", pn:"은빛 웅덩이", pd:"안개 사이로 은빛으로 빛나는 풀이 보인다. 셀린이 말한 달빛 약초다.", label:"달빛 약초를 캔다 (셀린의 부탁)"});
+function travel(id) {
+  if (!Object.hasOwn(areas, id)) return;
+  s.positions[s.area] = s.x;
+  unlock(id);
+  s.area = id;
+  s.x = s.positions[id] ?? (id === 'fork' ? 108 : 30);
+  walk();
+  note(areas[id][0] + ' 도착', 'door');
+}
+function marked(id) {
+  return s.flags['done' + id];
+}
+function mark(id) {
+  s.flags['done' + id] = true;
+}
+function finish(id) {
+  mark(id);
+  walk();
+}
+function routePoints(id = s.area) {
+  if (s.chest && id === s.area) return [[s.chest.pos, 'spoils', '전리품 상자', 'chest']];
+  let a = areas[id],
+    pts = a[3].map((q) => [...q]),
+    end = pts.at(-1)[0];
+  if (a[1]) pts.unshift([10, '<' + a[1], areas[a[1]][0] + ' 복귀', 'sign']);
+  if (end >= 350) {
+    let lo = s.loot[id];
+    if (!lo) {
+      let slots = [];
+      for (let n = 1; n < pts.length; n++)
+        if (pts[n][0] - pts[n - 1][0] > 88) slots.push(Math.round((pts[n][0] + pts[n - 1][0]) / 2));
+      lo = s.loot[id] = pick(slots) || 54;
+    }
+    pts.push([lo, 'loot' + id, '수상한 궤짝', 'chest']);
   }
-  // random finds on the road (rolled per game)
-  ((S.loot || {})[a.id] || []).forEach(o => { if (o.taken) return;
-    if (o.kind === "glint") ch.push({t:"go", to:"loot_get", poi:"loot:" + o.k, pn:o.name, pd:"길바닥에서 무언가 반짝인다. 주워 볼까?", label:"주워 본다"});
-    else ch.push({t:"check", stat:o.stat, dc:o.dc, pass:"loot_ok", fail:"loot_no", poi:"loot:" + o.k, pn:o.name, pd:"무언가 숨겨져 있을 것 같다. 잘못 건드리면 다칠 수도 있다.", label:LOOT_TRY[o.stat]}); });
-  travelChoices(ch);
-  return {bg:areaBg(w.at), show:[], noVote:true, walk:true, local:true, lines:[], prompt:a.name, choices:ch};
-});
-dyn("board", () => {
-  const ch = [], lines = ["낡은 나무 게시판에 현상금 쪽지가 빼곡하다."];
-  Object.entries(QUESTS).forEach(([q, Q]) => { if (Q.kind !== "bounty") return; const st = qState(q);
-    if (!st && qOpen(q)) ch.push({t:"quest", q, label:`[수락] ${Q.name} — 금화 ${Q.gold}`, desc:Q.desc});
-    else if (st === "active") ch.push({t:"noop", q, dis:true, label:`[진행 중] ${Q.name} — ${AREAS[AREA_I(Q.area)].name}`});
-    else if (st === "done") ch.push({t:"claim", q, label:`[보상 받기] ${Q.name} — 금화 ${Q.gold} · 경험치 ${Q.xp}`}); });
-  if (!ch.length) lines.push("지금 붙어 있는 현상금은 없다. 더 먼 곳까지 가 보면 새 쪽지가 붙을 것이다.");
-  ch.push({t:"go", to:"hub", label:"게시판을 떠난다"});
-  return {bg:"tavern", show:["orna"], noVote:true, lines, again:lines, prompt:"현상금 게시판", choices:ch};
-});
-// Orna's advice follows the hunt for the relics
-const ORNA_TALK = {
-  road:["준비는 단단히 하고 가. 숲길 늑대한테 물리면 약도 없어.", "숲길 끝 이정표에서 길이 셋으로 갈라져. 늪, 광산, 외눈박이 숲. 순서는 너희 마음이야."],
-  0:["세 갈래 길에 닿았다며? 어디부터 갈지 정했나?", "늪의 그레타는 내 오랜 친구야. 겁먹지 말고 예의만 지켜. 시험은... 각오해 두고."],
-  1:["하나를 손에 넣었구먼! 마을에 소문이 벌써 쫙 퍼졌어.", "브론 영감은 고집이 세지만 은혜는 잊지 않아. 외눈박이는... 해가 있을 때와 밤이 전혀 다른 놈이라더군."],
-  2:["둘이나! 처음 여관 문을 열고 들어올 때랑은 딴사람들이야.", "하나 남았어. 서두르되, 서두르진 마. 무슨 말인지 알지?"],
-  3:["세 유물이 다 모였구먼... 백 년 만이야.", "숲길 갈림길에서 북쪽 언덕으로 가. 탑이 기다리고 있어. 살아서 돌아와. 금화 백 닢보다 그게 더 중요해."]
-};
-dyn("talk_orna", () => {
-  const w = S.world || newWorld(), ch = [], lines = ORNA_TALK[w.cleared[AREA_I("forest")] ? relicCount() : "road"].map(t => ["orna", t]);
-  const st = qState("ring");
-  if (!st && qOpen("ring")){ lines.push(["orna","...그리고 부탁이 하나 있어. 젊을 적 외눈박이 숲 개울가에서 결혼반지를 잃어버렸어. 그땐 그 숲도 평화로웠지."]); ch.push({t:"quest", q:"ring", label:"[부탁] 반지를 찾아 드리겠다"}); }
-  if (st === "active") ch.push(S.flags.ringFound ? {t:"claim", q:"ring", label:"[반지를 돌려준다]"} : {t:"noop", dis:true, label:"[진행 중] 외눈박이 숲 개울가에서 반지 찾기"});
-  ch.push({t:"go", to:"hub", label:"광장으로 돌아간다"});
-  return {bg:"tavern", show:["orna"], noVote:true, lines, again:lines.slice(0, 1), prompt:"오르나", choices:ch};
-});
-dyn("talk_town", () => {
-  const ch = [], lines = [];
-  const herb = qState("herb"), hammer = qState("hammer");
-  if (!herb && qOpen("herb")){ lines.push(["selin","악취나는 늪의 달빛 약초 좀 구해 줄래요? 대신 기술서 한 권을 공짜로 드릴게요."]); ch.push({t:"quest", q:"herb", label:"[셀린의 부탁] 달빛 약초 구하기"}); }
-  if (herb === "active") ch.push(S.flags.herbFound ? {t:"claim", q:"herb", label:"[셀린에게 약초를 건넨다]"} : {t:"noop", dis:true, label:"[진행 중] 악취나는 늪에서 달빛 약초 찾기"});
-  if (!hammer && qOpen("hammer")){ lines.push(["smith","광산 깊은 곳에 아버지 망치가 있어. 찾아오면 내 물건은 앞으로 2할 깎아 주지."]); ch.push({t:"quest", q:"hammer", label:"[그란의 부탁] 아버지의 망치 찾기"}); }
-  if (hammer === "active") ch.push(S.flags.hammerFound ? {t:"claim", q:"hammer", label:"[그란에게 망치를 건넨다]"} : {t:"noop", dis:true, label:"[진행 중] 드워프 광산 깊은 갱도에서 망치 찾기"});
-  if (!lines.length) lines.push(["selin","오늘은 부탁할 게 없네요. 또 들러요."]);
-  ch.push({t:"go", to:"hub", label:"광장으로 돌아간다"});
-  return {bg:"tavern", show:["smith","selin"], noVote:true, lines, again:lines, prompt:"상인들의 부탁", choices:ch};
-});
-
-/* ---------- quest actions ---------- */
-function acceptQuest(q){ const Q = QUESTS[q]; if (!Q || qState(q) || !qOpen(q)) return; S.quests[q] = "active"; sfx("good");
-  if (q === "hammer" && S.flags.hammerFound) S.flags.hammerFound = true;
-  enterNode(S.nodeId, [["sys", `퀘스트 수락: ${Q.name}${Q.kind === "bounty" ? ` — ${AREAS[AREA_I(Q.area)].name}에 입구가 생겼다` : ""}`]]); }
-function claimQuest(q){
-  const Q = QUESTS[q], st = qState(q); if (!Q) return;
-  const ok = Q.kind === "bounty" ? st === "done" : st === "active" && (q === "ring" ? S.flags.ringFound : q === "herb" ? S.flags.herbFound : S.flags.hammerFound);
-  if (!ok) return; S.quests[q] = "claimed"; const out = [];
-  if (Q.kind === "bounty"){ out.push(["sys", `현상금 수령: ${Q.name}`]); out.push(...applyFx({gold:Q.gold, xp:Q.xp})); }
-  if (q === "ring"){ out.push(["orna","...이걸 정말 찾아왔어? 고마워. 정말로."], ["orna","이 로켓을 가져가. 남편이 내게 준 거야. 이제 너희를 지켜 줄 거다."]); out.push(...applyFx({item:"orna_locket", luck:2, xp:80})); }
-  if (q === "herb"){ S.freeBooks = (S.freeBooks || 0) + 1; out.push(["selin","완벽해요! 약속대로 기술서 한 권은 공짜예요. 상점에서 골라요."], ["sys","무료 기술서 교환권 +1 (셀린의 상점)"]); out.push(...applyFx({gold:40, xp:80})); }
-  if (q === "hammer"){ out.push(["smith","...아버지 망치. 손잡이가 아직 따뜻한 것 같군."], ["smith","약속대로 내 물건은 이제 2할 싸게 주지. 그리고 이건 덤이야."]); out.push(...applyFx({flag:"smithDiscount", gold:80, xp:100})); }
-  sfx("levelup"); banner("퀘스트 완료!", "gold");
-  enterNode(S.nodeId, out);
+  return pts.filter(([, k]) => !marked(k) || k === 'ambush').sort((a, b) => a[0] - b[0]);
 }
-
-function renderWorldBar(){
-  const el = $("#worldBar"); if (!el) return; const w = S.world;
-  if (!w || S.screen !== "game" || S.battle){ el.hidden = true; return; }
-  const gathered = allGathered(), can = S.nodeId === "hub" && S.mode === "walk" && !busy && !(S.walk && S.walk.auto) && gathered;
-  el.hidden = false;
-  // show what is open, plus the next unknown step from it; regions sit side by side after the forest
-  const shown = AREAS.map((a, i) => i).filter(i => isOpen(i) || (parentOf(i) >= 0 && isOpen(parentOf(i)) && !AREAS[i].dungeon && AREAS[i].id !== "camp" && w.cleared[parentOf(i)]) || (i === 1));
-  el.innerHTML = shown.map((i, k) => { const a = AREAS[i], locked = !isOpen(i), here = i === w.at, prev = shown[k - 1];
-    const join = k === 0 ? "" : prev === parentOf(i) ? `<i class="wb-road ${locked ? "lock" : ""}"></i>` : `<i class="wb-gap"></i>`;
-    return `${join}<button class="wb-node ${here ? "here" : ""} ${locked ? "lock" : ""} ${w.cleared[i] ? "done" : ""}" data-act="travel" data-i="${i}" ${!can || locked || here ? "disabled" : ""} title="${esc(a.name)}"><canvas class="px" data-spr="${locked ? "bounty" : a.icon}"></canvas><span>${locked ? "???" : esc(a.name)}</span></button>`; }).join("")
-    + `<span class="wb-tip">${can ? "누르면 빠른 이동" : S.nodeId === "hub" && !gathered ? "모두 이정표에 모이면 이동" : S.nodeId === "hub" ? "" : "이 지역의 사건을 마치면 이동할 수 있어요"}</span>`;
-  paintAll(el);
-}
-
-/* ---------- shop window ---------- */
-let SHOP = {id:null, tab:"buy"};
-function openShop(id){ if (!SHOPS[id] || !shopHere(id)) return; SHOP = {id, tab:"buy"}; $("#shop").hidden = false; renderShop(); sfx("select"); }
-function closeShop(){ SHOP.id = null; $("#shop").hidden = true; sfx("select"); }
-function itemCard(key, price, act, extra){ const it = ITEMS[key];
-  return `<div class="sh-card" style="--rc:${RARITY[it.r].c}"><canvas class="px" data-spr="it_${key}"></canvas><div class="sh-info"><b style="color:${RARITY[it.r].c}">${esc(it.name)}</b>
-    <span>${RARITY[it.r].ko} · ${SLOT_KO[it.slot]}${it.cls ? " · " + it.cls.map(c => CLASSES[c].ko).join("/") : ""}</span><em>${fxLines(it.fx).join(" · ") || "&nbsp;"}</em></div>
-    <div class="sh-buy">${extra || ""}<button class="btn small primary" ${act}>${price}<canvas class="px coin" data-spr="coin"></canvas></button></div></div>`; }
-function renderShop(){
-  if (!SHOP.id || $("#shop").hidden) return; const sh = SHOPS[SHOP.id];
-  if (!shopHere(SHOP.id)){ closeShop(); return; }
-  paintSpriteCanvas($("#shopPortrait"), sh.spr); $("#shopName").textContent = sh.name; $("#shopGreet").textContent = sh.greet;
-  $("#shopGold").innerHTML = `<canvas class="px" data-spr="coin"></canvas>${S.gold}${S.freeBooks ? ` <small>무료 기술서 ${S.freeBooks}</small>` : ""}`;
-  document.querySelectorAll("#shop .sh-tab").forEach(b => b.classList.toggle("on", b.dataset.t === SHOP.tab));
-  let html = "";
-  if (SHOP.tab === "buy"){
-    if (sh.supplies) html += `<h4>소모품</h4><div class="sh-grid">` + Object.entries(SUPPLIES).map(([k, s]) => `<div class="sh-card"><canvas class="px" data-spr="${k === "potion" ? "potion" : "coin"}"></canvas><div class="sh-info"><b>${s.name}</b><span>${s.desc}</span><em>보유 ${k === "potion" ? S.potions : S.luck}</em></div><div class="sh-buy"><button class="btn small primary" data-act="shopSupply" data-k="${k}" ${S.gold < s.price ? "disabled" : ""}>${s.price}<canvas class="px coin" data-spr="coin"></canvas></button></div></div>`).join("") + `</div>`;
-    const booksHTML = !sh.books ? "" : `<h4>기술서 <small>배운 기술은 전투마다 정해진 횟수만큼 쓸 수 있어요</small></h4><div class="sh-grid">` + sh.books.map(k => { const sk = SKILLS[k], free = (S.freeBooks || 0) > 0 && SHOP.id === "mage";
-      const who = S.party.map((h, m) => h.cls !== sk.cls ? "" : (h.skills || []).includes(k) ? `<span class="sh-learned">${esc(h.name)} 습득</span>` :
-        `<button class="btn small ${free ? "primary" : "ghost"}" data-act="shopLearn" data-k="${k}" data-i="${m}" ${!mine(m) || (!free && S.gold < sk.price) ? "disabled" : ""}>${esc(h.name)} ${free ? "무료" : sk.price}</button>`).join("");
-      return `<div class="sh-card book"><canvas class="px" data-spr="skillbook"></canvas><div class="sh-info"><b>${sk.name}</b><span>${CLASSES[sk.cls].ko} 전용 · 전투당 ${sk.uses}회</span><em>${sk.desc}</em></div><div class="sh-buy">${who || `<span class="sh-learned">배울 수 있는 동료가 없어요</span>`}</div></div>`; }).join("") + `</div>`;
-    html += booksHTML;
-    if (sh.goods.length) html += `<h4>장비 ${SHOP.id === "smith" && S.flags.smithDiscount ? "<small>그란의 2할 할인 적용</small>" : ""}</h4><div class="sh-grid">` + sh.goods.map(k => itemCard(k, priceOf(k, SHOP.id), `data-act="shopBuy" data-k="${k}" ${S.gold < priceOf(k, SHOP.id) ? "disabled" : ""}`)).join("") + `</div>`;
-  } else {
-    const list = S.inv.filter(u => S.items[u] && !ITEMS[S.items[u].key].relic);
-    html += list.length ? `<h4>가방 속 장비 <small>착용 중인 장비는 팔 수 없어요</small></h4><div class="sh-grid">` + list.map(u => itemCard(S.items[u].key, sellOf(S.items[u].key), `data-act="shopSell" data-u="${u}"`, `<span class="sh-sell">판매</span>`)).join("") + `</div>` : `<p class="sh-empty">팔 수 있는 물건이 없어요.</p>`;
+function pointAction(id) {
+  if (!id || s.phase !== 'walk' || moveInfo().near?.[1] !== id) return;
+  if (id === 'spoils') return openSpoils();
+  if (id[0] === '>' || id[0] === '<') {
+    let loc = id.slice(1);
+    return travel(loc);
   }
-  $("#shopBody").innerHTML = html; paintAll($("#shop"));
-}
-function shopAct(peer, a, d){
-  const sh = SHOPS[d.s]; if (!sh || !shopHere(d.s) || busy || S.battle) return false;
-  if (a === "shopSupply"){ const s = SUPPLIES[d.k]; if (!s || !sh.supplies || S.gold < s.price) return false; S.gold -= s.price; if (d.k === "potion") S.potions++; else S.luck++; sfx("good"); }
-  else if (a === "shopBuy"){ if (!sh.goods.includes(d.k)) return false; const p = priceOf(d.k, d.s); if (S.gold < p) return false; S.gold -= p; giveItem(d.k); sfx("good"); itemToast(d.k); }
-  else if (a === "shopSell"){ const u = d.u, o = S.items[u]; if (!o || !S.inv.includes(u) || ITEMS[o.key].relic) return false; S.inv = S.inv.filter(x => x !== u); delete S.items[u]; S.gold += sellOf(o.key); sfx("good"); }
-  else if (a === "shopLearn"){ const sk = SKILLS[d.k], h = S.party[d.m]; if (!sk || !sh.books || !sh.books.includes(d.k) || !h || h.cls !== sk.cls || ownerPeer(d.m) !== peer && online()) return false;
-    h.skills = h.skills || []; if (h.skills.includes(d.k)) return false;
-    if ((S.freeBooks || 0) > 0 && d.s === "mage") S.freeBooks--; else { if (S.gold < sk.price) return false; S.gold -= sk.price; }
-    h.skills.push(d.k); sfx("levelup"); banner(`${h.name}: ${sk.name} 습득!`, "gold"); }
-  else return false;
-  save(); refreshStatus(); renderShop(); if (invOpen()) renderInv(); return true;
-}
-
-/* ---------- skills in battle ---------- */
-async function useSkill(k){
-  const b = S.battle; if (!b || busy || b.phase !== "hero") return; const i = b.cur, h = S.party[i], sk = SKILLS[k], f = FOES[b.key];
-  if (!sk || !(h.skills || []).includes(k) || !b.suses || !b.suses[i] || !(b.suses[i][k] > 0)) return;
-  b.suses[i][k]--; busy = true; S.mode = "battle";
-  if (sk.kind === "guard" || sk.kind === "bless"){
-    if (sk.kind === "guard") b.guard = {v:sk.val, t:sk.turns}; else b.bless = {v:sk.val, t:sk.turns};
-    FX.aura(sk.kind === "guard" ? "#6e9198" : "#ffd678"); banner(sk.name, "gold");
-    bmsg(`${h.name}의 ${sk.name}! ${sk.kind === "guard" ? `${sk.turns}라운드 동안 파티 방어도 +${sk.val}` : `${sk.turns}라운드 동안 파티 명중 +${sk.val}`}.`);
-    refreshStatus(); await sleep(700); busy = false; return endHeroTurn();
+  if (id[0] === '!') return story('bounty' + id.slice(1));
+  if (id.startsWith('loot')) {
+    let it = item(rng(4), Math.min(4, s.relics.length + rng(2)));
+    s.bag.push(it);
+    s.gold += 12;
+    s.potions++;
+    mark(id);
+    note(it.name + ' · 물약 1병 · 12금', 'coin');
+    return;
   }
-  if (sk.kind === "heal"){
-    const w = mod(statOf(h, "wis")) + bonus(h, "heal");
-    trayOpen({who:h.cls, seat:i, title:`${h.name} — ${sk.name}`, sub:`파티 전원 1d8${sgn(w)} 회복`});
-    const vals = await throwDice(dice(8, 1, h.cls)); showLabels(vals, ["keep"]);
-    const r = sumRoll(vals, w); const lines = S.party.map((p, j) => { const was = p.hp; p.hp = Math.min(p.maxHp, p.hp + r.t); if (p.hp > was) FX.heal(j, p.hp - was); return `${esc(p.name)} +${p.hp - was}`; });
-    bmsg(`${h.name}의 ${sk.name}! 모두 HP +${r.t}.`); trayResult(verdictHTML(r.calc, lines.join(" · "), "good")); refreshStatus();
-    await trayWait("계속"); trayClose(); busy = false; return endHeroTurn();
+  if (errands[id]) {
+    s.requests.push(id);
+    mark(id);
+    note(errands[id][2] + ' 획득 · 마을 게시판에서 보상 받기', 'coin');
+    return;
   }
-  if (sk.kind === "auto"){
-    const db = dmgMod(h);
-    trayOpen({who:h.cls, seat:i, title:`${h.name} — ${sk.name}`, sub:`${esc(f.name)}에게 · 반드시 명중 · ${sk.dice.map(d => "d" + d).join("+")}${sgn(db)}`});
-    const vals = await throwDice(sk.dice.map(s => ({sides:s, scheme:h.cls}))); showLabels(vals, vals.map(() => "keep"));
-    const r = sumRoll(vals, db); dmgFoe(r.t); if (fireHit(h, sk.style)) S.battle.burn = true; FX.strike(i, sk.style, r.t, false, false); bmsg(`${h.name}의 ${sk.name}! 피해 ${r.t}.`);
-    trayResult(verdictHTML(r.calc, `피해 ${r.t}!`, "good")); refreshStatus();
-    await trayWait("계속"); trayClose(); busy = false; return endHeroTurn();
+  if (['inn', 'board', 'gran', 'celin', 'moro'].includes(id)) return story('shop' + id);
+  if (id === 'ambush' && s.flags.route) return travel(s.flags.route);
+  story(id);
+}
+function outcome(key) {
+  if (typeof key === 'function') return key();
+  if (key === 'walk') return walk();
+  if (key.startsWith('fight:')) {
+    let [, id, ...after] = key.split(':');
+    return fight(id, after.join(':') || 'walk');
   }
-  // strike: attack roll, extra damage dice, rider effects
-  const am = atkMod(h) + (sk.hit || 0), adv = !!sk.adv;
-  trayOpen({who:h.cls, seat:i, title:`${h.name} — ${sk.name}`, sub:`${esc(f.name)} · 방어도 <b>${b.ac}</b> · 명중 <b>${sgn(am)}</b>${adv ? " · d20 두 개 중 높은 눈" : ""}`});
-  setTarget({lead:"d20에서", target:b.ac, mod:am, word:"나오면 명중", adv});
-  let vals, raw, crit, miss, calc, skipWait = false;
-  for (;;){
-    vals = await throwDice(dice(20, adv ? 2 : 1, h.cls), {outPolicy:"fail"});
-    if (vals.out){ showLabels(vals); trayResult(verdictHTML("주사위가 트레이를 넘어갔다", "장외 — 빗나감!", "bad")); sfx("bad"); miss = true; raw = 0; }
-    else { markTarget(vals); raw = Math.max(...vals); const keepI = vals.indexOf(raw); crit = raw === 20; miss = raw === 1 || (!crit && raw + am < b.ac);
-      showLabels(vals, vals.map((v, j) => j !== keepI ? "drop" : crit ? "crit" : raw === 1 ? "fumble" : "keep"));
-      calc = `${raw} ${sgn(am)} = <strong>${raw + am}</strong> <em>vs AC ${b.ac}</em>`;
-      if (miss){ trayResult(verdictHTML(calc, "빗나갔다!", "bad")); sfx("bad"); } }
-    if (!miss) break; const a = await askLuck(); if (a === "luck"){ trayResult(""); continue; } skipWait = a === "skip"; break;
+  if (key.startsWith('done:')) return finish(key.slice(5));
+  if (key.startsWith('go:')) return travel(key.slice(3));
+  if (key.startsWith('relic:')) return acquire(+key.slice(6));
+  if (key.startsWith('hunt:')) {
+    let i = +key.slice(5);
+    s.attempt = i;
+    let found = s.hideout === i;
+    return fight(['scout', 'guard', 'nest'][i], found ? 'found' : 'clue');
   }
-  const style = sk.style || HERO_STYLE[h.cls][0];
-  if (miss){ FX.strike(i, style, 0, false, true); bmsg(`${h.name}의 ${sk.name}! 빗나갔다.`); bark(i, pickLine(BARK.miss)); if (!skipWait) await trayWait("계속"); trayClose(); busy = false; return endHeroTurn(); }
-  if (crit){ banner("CRITICAL!", "gold"); sfx("crit"); } else sfx("good");
-  trayResult(verdictHTML(calc, crit ? "치명타! 피해 주사위가 두 배" : "명중!", crit ? "crit" : "good"));
-  const dl = [...CLASSES[h.cls].dmg, ...sk.extra, ...slayerDice(h)], all = crit ? dl.concat(dl) : dl;
-  await trayWait("피해 굴리기"); setTarget(null);
-  const dv = await throwDice(all.map(s => ({sides:s, scheme:h.cls})), {hint:"피해 주사위를 던지세요"}); showLabels(dv, dv.map(() => "keep"));
-  const r = sumRoll(dv, dmgMod(h)); dmgFoe(r.t); if (fireHit(h, style)) S.battle.burn = true; FX.strike(i, style, r.t, crit, false);
-  let rider = ""; if (sk.stun && b.hp > 0){ b.stun = true; rider = " 적이 기절했다!"; } if (sk.poison && b.hp > 0){ b.poison = {t:sk.poison}; rider = ` 독이 퍼진다! (${sk.poison}라운드)`; }
-  bmsg(`${h.name}의 ${sk.name}! ${crit ? "치명타! " : ""}피해 ${r.t}.${rider}`);
-  trayResult(verdictHTML(r.calc, `피해 ${r.t}!${rider}`, crit ? "crit" : "good")); refreshStatus();
-  await trayWait("계속"); trayClose(); busy = false; endHeroTurn();
+  if (key.startsWith('reward:')) {
+    let id = key.slice(7);
+    if (!s.requests.includes(id)) s.requests.push(id);
+    note(taskName(id) + ' · 게시판에서 보상 받기', 'success');
+    return walk();
+  }
+  if (key === 'trapSafe') {
+    gain(35, 10);
+    note('덫 해체 · 10금', 'coin');
+    return finish('trap');
+  }
+  if (key === 'trapHit') {
+    cost(4);
+    return finish('trap');
+  }
+  if (key === 'talk') {
+    s.flags.weak = true;
+    return story('weak');
+  }
+  if (key === 'tame') {
+    gain(65, 8);
+    note('늑대들이 조용히 길을 비켰습니다.', 'success');
+    return finish('wolves');
+  }
+  if (key === 'cauldronFail' || key === 'stoneFail') {
+    cost(4);
+    return story(key === 'stoneFail' ? 'guardian' : 'stone');
+  }
+  if (key === 'caveNoise' || key === 'chestNoise') {
+    s.noise++;
+    note('소음 ' + s.noise + ' / 2' + (s.noise === 2 ? ' · 트롤이 깨어났습니다!' : ''), 'fail');
+    if (key === 'chestNoise') return treasure();
+    return finish('bones');
+  }
+  if (key === 'takeChest') return treasure();
+  if (key === 'snared') {
+    s.flags.damage = (s.flags.damage || 0) + 9;
+    return finish('snare');
+  }
+  if (key === 'team') {
+    s.flags.damage = (s.flags.damage || 0) + 10;
+    return finish('helpers');
+  }
+  if (key === 'openGate') {
+    unlock('tower');
+    return finish('gate');
+  }
+  if (key === 'fee') {
+    cost(3);
+    return finish('torin');
+  }
+  if (key === 'leechHit') {
+    cost(3);
+    return fight('leech', 'done:boards');
+  }
+  if (key === 'clue' && !s.tunnels.includes(s.attempt)) s.tunnels.push(s.attempt);
+  if (key === 'grakTooth') {
+    s.flags.tooth = true;
+    return finish('tunnels');
+  }
+  if (key === 'back') {
+    return travel('fork');
+  }
+  return story(key);
 }
-// start of the foe's turn: poison ticks, stun skips the attack
-async function foeStatus(){
-  const b = S.battle, f = FOES[b.key];
-  if (b.poison && b.poison.t > 0 && b.hp > 0){ const d = rnd(6); b.hp = Math.max(0, b.hp - d); b.poison.t--; floatFoe("-" + d, "#7aa35a"); bmsg(`독이 퍼진다! ${f.name} −${d}.`); refreshStatus(); renderBattle(); await sleep(600);
-    if (b.hp <= 0){ busy = false; winBattle(); return true; } }
-  if (b.stun){ b.stun = false; floatFoe("기절", "#ffd678"); bmsg(`${f.name}${hasB(f.name) ? "이" : "가"} 기절해서 움직이지 못한다!`); refreshStatus(); renderBattle(); await sleep(900); busy = false; endFoeTurn(); return true; }
-  return false;
+function treasure() {
+  let it = item(rng(4), 3);
+  s.gold += 40;
+  s.bag.push(it);
+  note(it.name + ' · 40금', 'coin');
+  finish('treasure');
 }
-function tickBuffs(){ const b = S.battle; if (!b) return; ["guard","bless"].forEach(k => { if (b[k]){ b[k].t--; if (b[k].t <= 0) delete b[k]; } }); }
-
-/* ---------- party chat ---------- */
-function pushChat(nick, text, seat){ const t = String(text || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 120); if (!t) return;
-  S.chat = (S.chat || []).concat([{n:cleanNick(nick), t, k:seat ?? -1}]).slice(-40); renderChat(true); netDirty(); }
-function sendChat(){ const el = $("#chatIn"), v = el.value.trim(); if (!v) return; el.value = "";
-  if (isGuest()) sendInput("chat", {v: v.slice(0, 120)}); else pushChat(NET.nick || "방장", v, 0); }
-let chatSeen = 0;
-function renderChat(bump){
-  const win = $("#chatWin"); if (!win) return; const on = online() && (S.screen === "game" || S.screen === "setup");
-  win.hidden = !on; if (!on) return;
-  const list = S.chat || [], box = $("#chatLog"), atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 8;
-  box.innerHTML = list.map(m => `<p class="${m.k >= 0 && mine(m.k) && m.n === cleanNick(NET.nick) ? "me" : ""}"><b>${esc(m.n)}</b>${esc(m.t)}</p>`).join("") || `<p class="sys">파티원과 대화해 보세요. <span class="key">/</span> 키로 바로 입력할 수 있어요.</p>`;
-  if (atEnd || bump) box.scrollTop = box.scrollHeight;
-  const unread = win.classList.contains("min") ? list.length - chatSeen : 0; $("#chatBadge").hidden = unread <= 0; $("#chatBadge").textContent = unread;
-  if (!win.classList.contains("min")) chatSeen = list.length;
+function cost(n) {
+  s.party.forEach((u) => (u.hp = Math.max(1, u.hp - n)));
+  note('파티 전체 체력 −' + n, 'hit');
 }
-
-/* ---------- inventory: who wears what ---------- */
-function wornList(){ const out = []; S.party.forEach((h, m) => SLOTS.forEach(sl => { const uid = h.eq && h.eq[sl]; if (uid && S.items[uid]) out.push({uid, m}); })); return out; }
-FX.aura = function(color){ S.party.forEach((h, i) => { if (h.hp <= 0) return; const [x, y] = FX.heroCenter(i); scene.burst(x, y + 6, 14, [color, "#f4f2ea"], 30, {up:24}); }); scene.light(70, 140, 90, [0.8, 0.95, 1.1], 0.6); sfx("magic"); };
-window.__dbg.W = {travel:i => travel(i), openShop:id => openShop(id), shopAct:(a, d) => shopAct(NET.me, a, d), useSkill:k => useSkill(k), SKILLS, AREAS, QUESTS, heroKey:h => heroKey(h)};
+function trial(label, stat, dc, yes, no, hint = '') {
+  return [
+    label,
+    stats[stat] + ' DC ' + dc + ' (' + sgn(ability(current(), stat)) + ')' + (hint ? ' · ' + hint : ''),
+    () => check(label, stat, dc, yes, no),
+  ];
+}
+const tunnels = ['쇠사슬 갱도', '횃불 갱도', '무너진 갱도'];
+function sceneData() {
+  const q = s.node,
+    f = s.flags,
+    t = trial,
+    a = (title, body, actor, ...choices) => ({ title, body, actor, choices }),
+    go = ['길을 나선다', '불씨골 마을', 'walk'],
+    back = ['뒤로 돌아간다', '', 'walk'];
+  if (q?.startsWith('bounty')) {
+    let id = q.slice(6);
+    let done = s.requests.includes(id);
+    return a(
+      (done ? '재도전' : '현상금') + ' · ' + enemies[id][0],
+      done
+        ? '현상금 의뢰는 이미 해결했다. 다시 싸우면 경험치와 전리품을 얻을 수 있다.'
+        : '게시판에 걸린 수배 대상이다. 쓰러뜨린 뒤 마을 게시판에서 현상금과 장비를 받을 수 있다.',
+      id,
+      ['맞서 싸운다', done ? '일반 전리품' : '현상금 45금', 'fight:' + id + (done ? ':walk' : ':reward:' + id)],
+      back,
+    );
+  }
+  if (q?.startsWith('relic')) {
+    let i = +q.slice(-1);
+    return a(
+      relicNames[i] + ' 획득',
+      [
+        '그레타가 재 속에서 푸른 방패를 꺼냈다. “불길 한가운데에서도 서로를 잊지 말거라.”',
+        '브론이 그라크의 쇠어금니를 모루에 올렸다. 한 번, 두 번. 용의 비늘을 가를 검이 태어났다.',
+        '고르그의 눈에서 초록빛이 걷히고 투명한 결정이 남았다. 그 속으로 탑의 문이 보인다.',
+      ][i],
+      relicIcons[i],
+      ['갈림길로 돌아간다', s.relics.length === 3 ? '탑 아래 언덕 개방' : relicFx[i], 'back'],
+      ['주변을 더 둘러본다', relicFx[i], 'walk'],
+    );
+  }
+  switch (q) {
+    case 'patrol': {
+      const id = patrols[s.area],
+        e = enemies[id];
+      return a(
+        '주변 사냥  ·  ' + e[0],
+        '근처에서 ' + e[0] + '의 흔적이 보인다. 승리하면 장비와 금화를 얻고 지금 있는 길로 돌아온다.',
+        id,
+        ['사냥을 시작한다', '경험치 85 · 18금 · 장비 1개', () => fight(id)],
+        back,
+      );
+    }
+    case 'intro':
+      return a(
+        '오르나  ·  꺼진 화로',
+        '“사흘째 재가 눈처럼 내리는구나. 북쪽 탑의 용, 잿날개 바르쿠스가 깨어났어. 마을을 구해 준다면 금화 백 닢을 주마.”',
+        'orna',
+        t('용의 약점을 묻는다', 3, 13, 'talk', 'rumor', '성공 시 용 방어도 −2'),
+        ['의뢰를 받아들인다', '보수 100금', 'rumor'],
+      );
+    case 'weak':
+      return a(
+        '오르나의 비밀',
+        '“왼쪽 가슴을 노려라. 오래전 용사 하나가 딱 한 장의 비늘을 뜯어냈지. 세 유물까지 갖춘다면 승산이 있을 게다.”',
+        'orna',
+        go,
+      );
+    case 'rumor':
+      return a(
+        '세 유물의 전설',
+        '“늪의 방패, 광산의 검, 외눈박이 숲의 눈을 모으거라. 잿빛 숲길 끝에서 어느 길로 먼저 갈지 정할 수 있을 게다.”',
+        'orna',
+        go,
+      );
+    case 'trap':
+      return a(
+        '낙엽 아래의 톱니',
+        '마른 잎 사이로 쇠붙이가 빛난다. 사냥꾼의 덫이다. 해체에 성공하면 쇳조각을 팔 수 있지만 실패하면 모두 다친다.',
+        'trap',
+        t('재빨리 쐐기를 끼운다', 1, 12, 'trapSafe', 'trapHit', '실패 시 체력 −4'),
+        t('덫의 구조를 살핀다', 4, 12, 'trapSafe', 'trapHit', '실패 시 체력 −4'),
+      );
+    case 'wolves':
+      return a(
+        '두 쌍의 노란 눈',
+        '잿털 늑대 두 마리가 길을 막는다. 한 마리는 다리를 절고 있다. 경계심을 풀 수만 있다면 피를 보지 않아도 된다.',
+        'wolf',
+        t('천천히 손을 내민다', 4, 14, 'tame', 'fight:wolf:done:wolves', '실패 시 전투'),
+        ['무기를 뽑는다', '전투 · 전리품 획득', () => fight('wolf', 'done:wolves')],
+      );
+    case 'routes':
+      return a(
+        '세 갈래 이정표',
+        s.relics.length === 3
+          ? '세 유물이 떨리며 언덕으로 이어지는 길을 밝힌다.'
+          : '나무판 셋이 서로 다른 방향을 가리킨다. 유물 하나를 얻을 때마다 다른 지역의 적도 강해진다.',
+        'sign',
+        ...['bog', 'mtn', 'eyewood', ...(s.relics.length === 3 ? ['hill'] : [])].map((id, i) => [
+          areas[id][0],
+          i === 3 ? '잿빛 탑으로' : relicNames[i] + (s.relics.includes(i) ? ' · 획득' : ' '),
+          'go:' + id,
+        ]),
+        back,
+      );
+    case 'boards':
+      return a(
+        '물 위를 걷는 법',
+        '뻐끔거리는 거머리 아래로 널빤지들이 흩어졌다. 발을 헛디디면 거머리 떼가 달려들 것이다.',
+        'leech',
+        t('널빤지를 건너뛴다', 1, 13, 'done:boards', 'leechHit', '실패 시 피해 3과 전투'),
+        ['거머리를 먼저 걷어낸다', '전투 · 안전한 진입', () => fight('leech', 'done:boards')],
+      );
+    case 'ghost':
+      return a(
+        '늪 망령의 초롱불',
+        '초롱불이 안개 속에서 흔들린다. “그레타를 찾느냐? 거짓을 담은 솥에는 아무것도 비치지 않아.”',
+        'wraith',
+        t('망령을 달랜다', 5, 13, 'done:ghost', 'fight:wraith:done:ghost', '실패 시 전투'),
+        ['등불을 빼앗는다', '전투', () => fight('wraith', 'done:ghost')],
+      );
+    case 'witch':
+      return a(
+        '마녀 그레타  ·  첫 번째 시험',
+        '“한 솥만 참말을 한다. 왼쪽은 ‘열쇠는 내 안에’, 가운데는 ‘열쇠는 왼쪽에’, 오른쪽은 ‘열쇠는 내 안에 없다’고 하지. 어디에 손을 넣겠느냐?”',
+        'witch',
+        ['왼쪽 솥', '오답 시 체력 −4', 'cauldronFail'],
+        ['가운데 솥', '오답 시 체력 −4', 'stone'],
+        ['오른쪽 솥', '오답 시 체력 −4', 'cauldronFail'],
+        t('진실을 꿰뚫어 본다', 3, 12, 'stone', 'cauldronFail'),
+      );
+    case 'stone':
+      return a(
+        '두 번째 시험  ·  닻돌',
+        '“이번에는 네 힘을 보마. 검은 물 밑의 닻돌을 끌어올려라.” 뿌리들이 밧줄처럼 팽팽해진다.',
+        'witch',
+        t('단숨에 들어 올린다', 0, 13, 'guardian', 'stoneFail', '실패 시 체력 −4'),
+        [
+          '지렛대로 천천히 민다',
+          '파티 체력 −2 확정',
+          () => {
+            cost(2);
+            story('guardian');
+          },
+        ],
+      );
+    case 'guardian':
+      return a(
+        '세 번째 시험  ·  썩은 숨',
+        '“방패는 마지막까지 버티는 자의 것.” 진흙이 솟구쳐 거인의 형상이 된다. 세 라운드마다 모두가 건강 판정을 해야 한다.',
+        'guardian',
+        ['늪지기에 맞선다', '건강 DC 13 · 광역 피해 2d6', () => fight('guardian', 'shield')],
+      );
+    case 'shield':
+      return a('그레타의 인정', '늪지기가 진흙으로 녹아내린다. 차갑고도 단단한 기운이 손끝을 감싼다.', 'witch', [
+        '재의 방패를 받는다',
+        relicFx[0],
+        () => {
+          mark('witch');
+          acquire(0);
+        },
+      ]);
+    case 'miner':
+      return a(
+        '녹슨 곡괭이',
+        '“고블린 대장이 브론의 모루를 훔쳤소! 토린이란 꼬마가 뒤를 쫓았는데, 박쥐 떼를 지나서부터 발자국이 끊겼지.”',
+        'miner',
+        ['토린을 찾는다', '', 'done:miner'],
+      );
+    case 'bats':
+      return a(
+        '천장이 움직인다',
+        '작은 발자국이 검은 날갯짓 아래로 이어진다. 소리를 죽이거나 견고한 벽을 등지고 맞설 수 있다.',
+        'bat',
+        t('숨을 죽이고 지나간다', 1, 13, 'done:bats', 'fight:bat:done:bats'),
+        ['벽을 등지고 싸운다', '선제 피해 4', () => fight('bat', 'done:bats', 4)],
+      );
+    case 'torin':
+      return a(
+        '무너진 갱도  ·  토린',
+        '“여기예요! 모루를 가져간 놈이 바위를 굴렸어요. 이 틈만 넓히면 브론 아저씨에게 갈 수 있어요.”',
+        'boy',
+        t('바위를 옮긴다', 0, 12, 'done:torin', 'fee', '실패 시 피해 3'),
+        t('받침목을 세운다', 3, 12, 'done:torin', 'fee', '실패 시 피해 3'),
+      );
+    case 'bron':
+      return a(
+        '대장장이 브론',
+        '“대장 그라크는 세 굴 중 하나에 있어. 녀석의 쇠어금니를 가져와 주게. 그 용철을 벼려 용살의 검을 만들어 주지.”',
+        'smith',
+        ['망치 소리를 좇는다', '세 갱도 조사', 'done:bron'],
+      );
+    case 'tunnels':
+      return a(
+        '모루 소리가 울린다',
+        '서로 다른 발자국이 세 갈래로 흩어진다. 병사들을 물리치고 그라크의 행방을 알아내자.',
+        'door',
+        ...tunnels
+          .map((name, i) => [name, enemies[['scout', 'guard', 'nest'][i]][0], 'hunt:' + i])
+          .filter((_, i) => !s.tunnels.includes(i)),
+        back,
+      );
+    case 'clue':
+      return a(
+        '남겨진 단서',
+        '버려진 쪽지에는 이렇게 적혀 있다. “대장이 ' +
+          (s.hideout === 0 ? '사슬을 걷어라' : s.hideout === 1 ? '횃불을 더 밝혀라' : '낙석을 치워라') +
+          '고 했다.”',
+        'scout',
+        ['다른 길을 돌아본다', '단서 기억하기', 'tunnels'],
+        back,
+      );
+    case 'found':
+      return a(
+        '고블린 대장 그라크',
+        '부서진 문 뒤로 브론의 모루가 보인다. 쇠어금니를 드러낸 그라크가 거대한 망치를 쳐든다.',
+        'grak',
+        ['모루를 되찾는다', '3라운드마다 기절 공격', () => fight('grak', 'grakTooth')],
+      );
+    case 'forge':
+      return a(
+        '다시 타오르는 용광로',
+        '“그 어금니를 이리 주게. 용철을 녹이기에는 이 모루가 딱이지.” 브론이 시뻘겋게 달군 쇠를 꺼낸다.',
+        'smith',
+        [
+          '검을 벼린다',
+          relicFx[1],
+          () => {
+            mark('forge');
+            acquire(1);
+          },
+        ],
+      );
+    case 'logger':
+      return a(
+        '나무꾼의 경고',
+        '“나무에 눈 하나가 새겨져 있으면 고르그의 땅이오. 낮엔 굴에서 자지만 밤이 되면 굶주려 마을로 내려오지.”',
+        'woodman',
+        ['표식을 뒤쫓는다', '', 'done:logger'],
+      );
+    case 'watch':
+      return a(
+        '숲의 눈',
+        '나무마다 새겨진 눈이 일제히 움직인다. 시선 끝에 쏟아진 수레와 묵직한 발자국이 보인다.',
+        'eyeRelic',
+        t('수레에서 기름병을 찾는다', 4, 12, 'oil', 'done:watch', '성공 시 20금'),
+        ['발자국을 따라간다', '', 'done:watch'],
+      );
+    case 'oil':
+      return a('수레 밑의 주머니', '수레바퀴 사이에 작은 금화 주머니가 끼어 있었다.', 'chest', [
+        '챙긴다',
+        '20금',
+        () => {
+          s.gold += 20;
+          finish('watch');
+        },
+      ]);
+    case 'ambush':
+      return a(
+        '낮의 기습, 밤의 매복',
+        '지금 굴에 들어가면 트롤은 잠들어 있다. 밤까지 기다리면 주민의 도움을 받을 수 있지만 트롤이 더 강해진다.',
+        'woodman',
+        ...['trollcave', 'eyewood_n'].map((id, i) => [
+          i ? '밤에 매복한다' : '낮에 굴을 습격한다',
+          i ? '함정 3종 · 적 체력 +20%, 피해 +2' : '보물과 기습 · 소음 2회 주의',
+          () => {
+            f.night = !!i;
+            f.route = id;
+            travel(id);
+          },
+        ]),
+        back,
+      );
+    case 'bones':
+      return a(
+        '소리 나는 뼛조각',
+        '바닥 가득 깨진 뼈가 흩어져 있다. 두 번의 소음이면 고르그가 잠에서 깬다.',
+        'trap',
+        t('발끝으로 살금살금 걷는다', 1, 13, 'done:bones', 'caveNoise', '실패 시 소음 +1'),
+        ['바닥을 치우며 간다', '소음 +1', 'caveNoise'],
+      );
+    case 'treasure':
+      return a(
+        '녹슨 보물상자',
+        '자물쇠에 방울이 달렸다. 안에는 금화와 오래된 영웅의 장비가 있다.',
+        'chest',
+        t('조심스럽게 자물쇠를 딴다', 1, 14, 'takeChest', 'chestNoise', '실패해도 획득 · 소음 +1'),
+        ['그대로 지나간다', '소음 없음', 'done:treasure'],
+      );
+    case 'sleep':
+    case 'hungry': {
+      let hit = f.night ? f.damage || 0 : s.noise < 2 ? 15 : 0;
+      return a(
+        f.night ? '굶주린 눈동자' : s.noise < 2 ? '잠든 거인' : '깨어난 거인',
+        '초록 불꽃이 외눈에서 피어오른다. 고르그는 라운드가 끝날 때마다 체력을 6 회복한다. 횃불로 지지면 세 라운드 동안 재생을 막을 수 있다.',
+        'troll',
+        [hit ? '기습을 시작한다' : '정면으로 맞선다', '선제 피해 ' + hit, () => fight('troll', 'eye', hit)],
+      );
+    }
+    case 'snare':
+      return a(
+        '첫 번째 함정',
+        '덩굴과 나뭇가지로 트롤의 발목을 묶을 수 있을 듯하다.',
+        'trap',
+        t('올가미를 만든다', 1, 12, 'snared', 'done:snare', '성공 시 선제 피해 9'),
+      );
+    case 'pitch':
+      return a(
+        '기름 냄새',
+        '마을에 남은 기름 한 통을 사서 길에 뿌리면 진입로를 불태울 수 있다.',
+        'fire',
+        [
+          '기름을 구입한다',
+          '12금 · 선제 피해 13',
+          () => {
+            s.gold -= 12;
+            f.damage = (f.damage || 0) + 13;
+            finish('pitch');
+          },
+          s.gold < 12,
+        ],
+        ['금화를 아낀다', '', 'done:pitch'],
+      );
+    case 'helpers':
+      return a(
+        '마지막 횃불',
+        '“우리가 뭘 할 수 있겠소?” 모인 주민들의 손이 떨린다.',
+        'villager',
+        t('함께 싸우자고 설득한다', 5, 12, 'team', 'done:helpers', '성공 시 선제 피해 10'),
+        ['주민을 대피시킨다', '', 'done:helpers'],
+      );
+    case 'eye':
+      return a('거인의 마지막 눈물', '고르그가 쓰러진 자리에서 보석 하나가 빛난다.', 'eyeRelic', [
+        '진실의 눈을 집는다',
+        relicFx[2],
+        () => {
+          mark(f.night ? 'hungry' : 'sleep');
+          acquire(2);
+        },
+      ]);
+    case 'gate':
+      return a(
+        '잿빛 탑의 봉인',
+        '“나는 나무를 먹고, 바람을 마시며, 물 한 방울에도 목숨을 잃는다. 나는 무엇인가?”',
+        'door',
+        ['불', '수수께끼에 답한다', 'openGate'],
+        ['재', '수수께끼에 답한다', 'wrong'],
+        t('자물쇠를 딴다', 1, 13, 'openGate', 'wrong'),
+        t('문을 밀어젖힌다', 0, 15, 'openGate', 'wrong'),
+      );
+    case 'wrong':
+      return a('움직이지 않는 문', '푸른 글씨가 지워지더니 다시 같은 수수께끼가 떠오른다.', 'door', [
+        '다시 살핀다',
+        '',
+        'gate',
+      ]);
+    case 'hall':
+      return a(
+        '광신도의 홀',
+        '재를 뒤집어쓴 이들이 마지막 계단을 가로막는다. “잿날개께 모든 것이 돌아가리라!”',
+        'cultist',
+        ['돌파한다', '피격 시 화상', () => fight('cultist', 'done:hall')],
+      );
+    case 'library':
+      return a('도서관의 마지막 장', '그을린 기록에 용의 왼쪽 가슴이 그려져 있다.', 'merchant', [
+        '고문서를 해독한다',
+        '용 방어도 −2 · 약점 중복 불가',
+        () => {
+          f.weak = true;
+          finish('library');
+        },
+      ]);
+    case 'altar':
+      return a('무명의 사당', '작은 촛불 네 개가 기울지도 않고 타고 있다.', 'shieldRelic', [
+        '사당에서 쉰다',
+        '모두 회복 · 행운 토큰 +1',
+        () => {
+          rest();
+          s.luck++;
+          finish('altar');
+        },
+      ]);
+    case 'dragon':
+      return a(
+        '잿날개 바르쿠스',
+        '“재 속에서 또 기어 나왔구나. 이번에는 무엇을 지키려 하느냐?” 세 유물이 일제히 울기 시작한다.',
+        'dragon',
+        ['잿날개와 맞선다', '검 +2d6 · 숨결 반감 · 방어도 −' + (f.weak ? 4 : 2), () => fight('dragon')],
+        back,
+      );
+    case 'victory': {
+      let { name, xp, after } = s.reward;
+      return a(
+        '전리품  ·  ' + name,
+        '장비를 파티 가방에 넣었다. 전투 경험치 +' + xp + ' · 파티 체력 32% 회복',
+        'chest',
+        ['계속하기', 'Lv. ' + s.level, after],
+      );
+    }
+    case 'defeat':
+      return a(
+        '다시 일어설 시간',
+        '꺼져 가는 의식 속에서 오르나의 목소리가 들린다. “아직 불씨가 남아 있구나.”',
+        'orna',
+        [
+          '전투에 재도전',
+          '체력 회복 · 소모품은 유지되지 않음',
+          () => {
+            rest();
+            let b = s.retry;
+            fight(b.id, b.after, b.opening);
+          },
+        ],
+        [
+          '마을로 귀환',
+          '체력 회복 · 장비 정비',
+          () => {
+            rest();
+            travel('village');
+          },
+        ],
+      );
+    case 'dawn':
+      return a(
+        '새벽  ·  불씨골의 첫 햇살',
+        '잿빛 탑 위로 해가 떠올랐다. 밤새 내리던 재가 멎고, 오르나의 식은 화로에 다시 불이 붙는다. “돌아왔구나, 우리의 용사들.”',
+        'orna',
+        [
+          '마을로 돌아간다',
+          '보수 100금 · 탐험 계속',
+          () => {
+            rest();
+            travel('village');
+          },
+        ],
+        ['여정을 마친다', '시작 화면', 'ending'],
+      );
+    default:
+      return a('숨 고르기', '다시 길을 나설 시간이다.', 'sign', go);
+  }
+}

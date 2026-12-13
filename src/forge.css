@@ -1,0 +1,664 @@
+/* The blacksmith's third tab and equipment markers. */
+.forgePlus {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  color: #ffdf89;
+  background: #110e1ce6;
+  font:
+    700 0.83rem/1.25 Pixel,
+    sans-serif;
+  padding: 0 0.18em;
+  pointer-events: none;
+}
+.tradeTabs:has(#forgetab) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.bazaar.forge {
+  --accent: #ffab6b;
+  --tint: #ef7543;
+  --text: #401824;
+  --shadow: #982e1a;
+  --glint: #ffe592;
+  --wash: #fc804533;
+}
+.bazaar.forge:not(.cinema) {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+.forgeWorkshop {
+  display: grid;
+  grid-template-columns: 34% minmax(0, 1fr);
+  background: linear-gradient(135deg, #261d2d, #0d1326 65%);
+  min-height: 0;
+  overflow: auto;
+}
+.forgeShelf {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #101a30;
+  border-right: 1px solid #514152;
+}
+.forgeListTitle {
+  font-weight: 700;
+  color: var(--accent);
+  padding: 0.7rem 1rem;
+  background: #0b1121;
+  border-bottom: 1px solid #3a435a;
+}
+.forgeListTitle span {
+  margin-left: 0.3rem;
+  font-size: 0.85em;
+}
+.forgeInventory {
+  overflow: auto;
+  scrollbar-color: #9d593c #11182b;
+  scrollbar-width: thin;
+}
+.bazaar .forgeChoice {
+  width: 100%;
+  padding: 0.65rem 1rem;
+  min-height: 4rem;
+  border: none;
+  border-bottom: 1px solid #374059;
+  box-shadow: none;
+  background: none;
+  text-align: left;
+  gap: 0.8rem;
+  line-height: 1.45;
+}
+.forgeChoice .itemArt {
+  width: 2.55rem;
+}
+.forgeChoice span {
+  flex: 1;
+  min-width: 0;
+}
+.forgeChoice small {
+  display: block;
+  font-size: 0.83rem;
+}
+.forgeChoice .forgeNumber {
+  color: #fbd493;
+}
+.bazaar .forgeChoice[aria-pressed='true'] {
+  background: linear-gradient(90deg, #743932ba, #482636aa);
+  box-shadow:
+    inset 4px 0 var(--accent),
+    inset 0 1px #e5975444;
+  border-color: #9f5a3f;
+}
+.bazaar .forgeChoice:focus-visible {
+  outline-offset: -3px;
+}
+.bazaar .forgeChoice:hover {
+  background-color: #293753;
+}
+.forgeDetail {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  min-height: 22rem;
+  padding: 0.18rem 1.05rem 0.93rem;
+}
+.forgeTarget,
+.forgeAction,
+.smithTitle,
+.smithTitle > * {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.45rem;
+}
+.forgeTarget {
+  min-height: 3.65rem;
+  color: #fff1d3;
+}
+.forgeTarget .ico,
+.finalGear .ico {
+  width: 0.88em;
+  height: 0.88em;
+  vertical-align: 0;
+  color: #df9675;
+}
+.forgeTarget strong {
+  font-size: 1.13rem;
+}
+.forgeTarget strong b {
+  color: var(--accent);
+}
+.forgeTarget span {
+  font-size: 0.92rem;
+  color: #beccdf;
+}
+.forgeTarget span b {
+  color: #90edbe;
+}
+.forge .anvil {
+  display: block;
+  width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+  min-height: 0;
+  aspect-ratio: 300/132;
+  box-shadow:
+    0 0 0 1px #875338,
+    0 0 0 4px #090b16;
+}
+.forge .success,
+.cinema.success {
+  --result: #ffd06a;
+}
+.forge .keep,
+.cinema.keep {
+  --result: #66cdff;
+}
+.forge .down,
+.cinema.down {
+  --result: #cf9aff;
+}
+.forge .break,
+.cinema.break {
+  --result: #ff8379;
+}
+.forgeOdds {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.22fr 1fr;
+  text-align: center;
+  padding: 1.05rem 0 0.82rem;
+}
+.forgeBar {
+  grid-column: 1/-1;
+  display: flex;
+  margin-bottom: 0.6rem;
+  background: #070e1d;
+  box-shadow: 0 0 0 2px #070e1d;
+}
+.forgeBar i {
+  height: 0.48rem;
+  background: var(--result);
+  box-shadow:
+    inset -1px 0 #101629,
+    inset 0 -2px #0d112844;
+}
+.forgeOdds .success {
+  --result: #72e4ad;
+}
+.forgeOdds span {
+  font-size: 0.87rem;
+  color: #e7e6ec;
+  line-height: 1.38;
+}
+.forgeOdds span + span {
+  border-left: 1px solid #364158;
+}
+.forgeOdds b {
+  display: block;
+  color: var(--result);
+  font-size: 1.28rem;
+}
+.forgeMaster {
+  font-size: 1.18rem;
+  color: var(--gold);
+  font-weight: 700;
+  text-align: center;
+  padding: 1.5rem 0;
+}
+.forgeAction small {
+  font-size: 0.83rem;
+  color: #ffaea4;
+}
+.forge .strike {
+  color: #461d19;
+  background: linear-gradient(#ffcb79, #ff8247);
+  border: 2px solid #ffb465;
+  box-shadow:
+    inset 0 2px #ffe4aa,
+    inset 0 -3px #b24a28,
+    0 2px #040815;
+  font-size: 1.03rem;
+  min-width: 47%;
+  min-height: 3.1rem;
+}
+.forge .strike:disabled {
+  background: #282939;
+  border-color: #454157;
+  box-shadow: none;
+  color: #a7adbb;
+}
+.emptyForge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  overflow: auto;
+  padding: 0.9rem;
+}
+.emptyForge .anvil {
+  width: min(95%, 31rem);
+  margin-bottom: 0.55rem;
+  flex-shrink: 0;
+}
+.emptyForge small {
+  text-align: center;
+}
+.emptyForge button {
+  margin-top: 0.45rem;
+  min-width: 11rem;
+}
+/* The result is intentionally absent from the UI until the charge finishes. */
+body:has(.cinema) .hud {
+  visibility: hidden;
+}
+.forging {
+  background: #03040cda;
+}
+.bazaar.cinema:not(.revealed) {
+  --result: #ffaf64;
+}
+.bazaar.cinema {
+  width: min(94vw, 56rem, 125dvh);
+  height: auto;
+  max-height: 94dvh;
+  grid-template-rows: auto auto auto;
+  border-color: var(--result);
+  background: radial-gradient(ellipse at 50% 60%, #35223c, #0b1020 78%);
+  box-shadow:
+    0 0 0 3px #050713,
+    inset 0 0 0 3px #060815,
+    0 12px 48px #0009;
+}
+.smithTitle {
+  font-size: 1.14rem;
+  padding: 0.65rem 1.25rem;
+  color: #fff0d3;
+}
+.smithTitle span {
+  color: var(--gold);
+  font-size: 1rem;
+}
+.smithTitle .stallIcon {
+  width: 2.36rem;
+}
+.smithTitle .itemArt {
+  width: 1.8rem;
+}
+.cinema .anvil {
+  box-shadow:
+    0 -1px #835838,
+    0 1px var(--result);
+}
+.forgeShow {
+  text-align: center;
+  position: relative;
+  padding: 1.15rem 1rem 1.24rem;
+}
+.forgeMessage {
+  min-height: 5.16rem;
+  line-height: 1.4;
+}
+.forgeMessage h2 {
+  color: var(--result);
+  font-size: 1.86rem;
+  letter-spacing: 0.05em;
+  text-shadow:
+    0 3px #090717,
+    0 0 25px color-mix(in srgb, var(--result) 58%, transparent);
+}
+.heatMarks {
+  display: flex;
+  gap: 1.15rem;
+  justify-content: center;
+  padding-top: 1rem;
+}
+.heatMarks i {
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid #ae5c38;
+  transform: rotate(45deg);
+}
+.heatMarks .lit {
+  background: #ffcc66;
+  box-shadow: 0 0 11px #ff7117;
+}
+.risingHeat {
+  margin: 1.35rem auto 0.5rem;
+  width: 44%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #ff9d4e, #fff5bc, #ff9d4e, transparent);
+  box-shadow: 0 0 9px #ff7733;
+}
+.finalGear {
+  margin-top: 0.32rem;
+}
+.finalGear b {
+  color: var(--result);
+}
+.finalGear span {
+  display: inline-block;
+  color: #d6e0ed;
+  margin-left: 1rem;
+}
+.cinema .strike {
+  visibility: hidden;
+  margin: 0 auto;
+  min-width: 12rem;
+  background: var(--result);
+  border-color: var(--result);
+  color: #1c1524;
+  box-shadow:
+    inset 0 2px #fff5,
+    inset 0 -4px #0004;
+}
+.cinema.settled .strike {
+  visibility: visible;
+}
+.cinema .strike:disabled {
+  background: none;
+  color: var(--muted);
+}
+@keyframes forgeReveal {
+  from {
+    transform: scale(1.38);
+    opacity: 0.15;
+  }
+  60% {
+    transform: scale(0.97);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .revealed:not(.still) .forgeMessage {
+    animation: forgeReveal 0.4s ease-out;
+  }
+  .cinema:not(.still) .risingHeat {
+    animation: forgeHeat 1.7s ease-in both;
+  }
+}
+@keyframes forgeHeat {
+  from {
+    transform: scaleX(0.2);
+    opacity: 0.5;
+  }
+  to {
+    transform: scaleX(1.7);
+    background: #fff1b5;
+    box-shadow: 0 0 24px #ffcf61;
+  }
+}
+
+@media (max-width: 880px) {
+  .forgeChoice .itemArt {
+    width: 2.25rem;
+  }
+  .bazaar .forgeChoice {
+    gap: 0.5rem;
+    padding-inline: 0.63rem;
+  }
+  .forgeChoice span {
+    font-size: 0.9rem;
+  }
+  .forgeDetail {
+    padding-inline: 0.78rem;
+  }
+  .forgeTarget strong {
+    font-size: 1rem;
+  }
+  .forgeAction small {
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 685px) {
+  .tradeTabs:has(#forgetab) {
+    gap: 0.24rem;
+    padding-inline: 0.38rem;
+  }
+  .tradeTabs:has(#forgetab) .tradeTab {
+    font-size: 1rem;
+    gap: 0.22rem;
+  }
+  .tradeTabs:has(#forgetab) :is(.itemArt, .stallIcon) {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+  .tradeTabs:has(#forgetab) .tradeCheck {
+    width: 0.85rem;
+    right: 0.27rem;
+  }
+  .forgeWorkshop {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(max-content, 1fr);
+  }
+  .forgeShelf {
+    border-right: none;
+    border-bottom: 1px solid #634037;
+  }
+  .forgeListTitle {
+    display: none;
+  }
+  .forgeInventory {
+    display: flex;
+  }
+  .bazaar .forgeChoice {
+    width: auto;
+    min-width: max-content;
+    gap: 0.5rem;
+    min-height: 4.65rem;
+    border-right: 1px solid #39496b;
+  }
+  .forgeChoice small {
+    font-size: 0.77rem;
+  }
+  .forgeChoice[aria-pressed='true'] {
+    box-shadow: inset 0 -3px var(--accent);
+  }
+  .forgeDetail {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    gap: 0.25rem;
+  }
+  .forgeTarget {
+    width: 100%;
+    min-height: 3.3rem;
+    flex-wrap: wrap;
+    gap: 0.1rem;
+  }
+  .forgeTarget span {
+    font-size: 0.84rem;
+  }
+  .forgeDetail .anvil {
+    max-height: 30vh;
+  }
+  .forgeOdds,
+  .forgeAction {
+    width: 100%;
+  }
+  .forgeOdds {
+    padding: 0.65rem 0;
+  }
+  .forgeOdds span {
+    font-size: 0.78rem;
+  }
+  .forgeOdds b {
+    font-size: 1.14rem;
+  }
+  .forge .strike {
+    font-size: 0.95rem;
+    padding: 0.4rem;
+  }
+  .forgeAction small {
+    font-size: 0.79rem;
+  }
+  .smithTitle {
+    font-size: 1rem;
+    padding: 0.5rem;
+  }
+  .forgeMessage h2 {
+    font-size: 1.55rem;
+  }
+  .forgeShow {
+    padding: 1rem 0.4rem;
+  }
+  .finalGear {
+    font-size: 0.92rem;
+    margin-bottom: 1rem;
+  }
+  .finalGear span {
+    display: block;
+    margin: 0.2rem 0;
+  }
+}
+@media (max-height: 710px) and (orientation: portrait) {
+  .forgeDetail .anvil {
+    max-height: 23vh;
+  }
+  .forgeTarget {
+    min-height: 2.65rem;
+  }
+  .forgeOdds {
+    padding: 0.25rem 0;
+  }
+  .forgeOdds b {
+    font-size: 1.02rem;
+  }
+  .forge .strike {
+    min-height: 2.7rem;
+  }
+  .forgeDetail {
+    padding-bottom: 0.46rem;
+  }
+  .bazaar .forgeChoice {
+    min-height: 3.5rem;
+    padding: 0.4rem 0.55rem;
+  }
+}
+@media (max-height: 660px) and (orientation: landscape) {
+  .forge:not(.cinema) .shopBanner {
+    height: 3.4rem;
+  }
+  .forge .shopBanner > canvas {
+    object-fit: cover;
+    object-position: center 30%;
+  }
+  .forge .shopName span {
+    display: none;
+  }
+  .forge .shopName h2 {
+    font-size: 1.1rem;
+  }
+  .forgeWorkshop {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 34% minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .forgeInventory {
+    display: block;
+  }
+  .bazaar .forgeChoice {
+    width: 100%;
+    min-height: 3.48rem;
+    padding: 0.4rem 0.5rem;
+    min-width: 0;
+  }
+  .forgeChoice .itemArt {
+    width: 1.9rem;
+  }
+  .forgeChoice span {
+    font-size: 0.86rem;
+  }
+  .forgeDetail {
+    min-height: 0;
+    padding: 0.25rem 0.73rem 0.48rem;
+    display: grid;
+    gap: 0;
+    overflow: auto;
+  }
+  .forgeTarget {
+    min-height: 2.32rem;
+  }
+  .forgeTarget strong {
+    font-size: 0.94rem;
+  }
+  .forgeTarget span {
+    font-size: 0.8rem;
+  }
+  .forgeDetail .anvil {
+    object-fit: contain;
+    background: #100e19;
+    height: 100%;
+    max-height: none;
+  }
+  .forgeOdds {
+    padding: 0.42rem 0;
+  }
+  .forgeOdds span {
+    font-size: 0.73rem;
+  }
+  .forgeOdds b {
+    font-size: 0.96rem;
+  }
+  .forgeBar {
+    margin-bottom: 0.28rem;
+  }
+  .forgeBar i {
+    height: 4px;
+  }
+  .forgeAction small {
+    font-size: 0.73rem;
+  }
+  .forge .strike {
+    font-size: 0.89rem;
+    min-height: 2.48rem;
+    padding: 0.25rem;
+  }
+  .bazaar.cinema {
+    width: min(94vw, 116dvh);
+  }
+  .smithTitle {
+    padding: 0.2rem 0.6rem;
+    font-size: 0.93rem;
+  }
+  .smithTitle .stallIcon {
+    width: 1.75rem;
+  }
+  .forgeShow {
+    padding: 0.35rem;
+  }
+  .forgeMessage {
+    min-height: 3.75rem;
+  }
+  .forgeMessage h2 {
+    font-size: 1.28rem;
+  }
+  .finalGear {
+    font-size: 0.87rem;
+    margin: 0.1rem 0;
+  }
+  .finalGear span {
+    display: inline;
+    margin-left: 0.8rem;
+  }
+  .heatMarks {
+    padding-top: 0.45rem;
+  }
+  .cinema .risingHeat {
+    margin-top: 1rem;
+  }
+}
+@media (max-width: 360px) {
+  .tradeTabs:has(#forgetab) .tradeTab {
+    font-size: 0.91rem;
+    gap: 0.13rem;
+  }
+  .tradeTabs:has(#forgetab) :is(.itemArt, .stallIcon) {
+    width: 1.45rem;
+    height: 1.45rem;
+  }
+}

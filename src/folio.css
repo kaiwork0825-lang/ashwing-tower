@@ -1,0 +1,1094 @@
+/* Bound party register and character folios. Only the inner leaves scroll. */
+.modal:is(.armory, .partyFolio) {
+  --spread: min(94vw, 146dvh, 69rem);
+  --edge: calc(var(--spread) * 0.063);
+  --cap: calc(var(--spread) * 0.061);
+  --rule: #95572970;
+  --wine: #78281d;
+  --tea: #694629;
+  --red: #a92d22;
+  --cyan: #195d43;
+  --muted: #715039;
+  --gold: #793024;
+  display: flex;
+  position: relative;
+  width: var(--spread);
+  max-height: 95dvh;
+  padding: var(--cap) var(--edge);
+  overflow: visible;
+  color: #422919;
+  text-shadow: none;
+}
+:is(.armory, .partyFolio) .leaves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--spread) * 0.078);
+  min-width: 0;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0.23rem;
+  scrollbar-color: #a36b42 transparent;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+:is(.armory, .partyFolio) button:focus-visible {
+  outline: 2px solid var(--wine);
+  outline-offset: -3px;
+}
+:is(.armory, .partyFolio) button:hover:not(:disabled) {
+  filter: none;
+}
+:is(.armory, .partyFolio) .sq {
+  position: absolute;
+  right: var(--edge);
+  top: var(--cap);
+  z-index: 3;
+  color: #ffdfaa;
+  background: radial-gradient(circle at 35% 20%, #b34335, #761f21 70%);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #632016,
+    0 3px 0 2px #46161755,
+    inset 0 0 0 1px #461617;
+  border: 2px solid #dc9d53;
+  width: 2.2rem;
+  height: 2.2rem;
+  min-height: 0;
+  padding: 0;
+}
+:is(.armory, .partyFolio) .sq:hover:not(:disabled) {
+  filter: brightness(1.2);
+}
+:is(.armory, .partyFolio) .sq:focus-visible {
+  outline: 2px solid #ffdfaa;
+}
+:is(.armory, .partyFolio) .sq .ico {
+  width: 1em;
+  height: 1em;
+}
+:is(.armory, .partyFolio) h2 {
+  color: var(--wine);
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  line-height: 1.3;
+}
+:is(.armory, .partyFolio) small {
+  color: var(--tea);
+}
+.partyFolio .roster,
+.partyFolio .signatures {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  padding-block: 0.3rem;
+}
+.partyFolio h2 {
+  font-size: 1.52rem;
+}
+.partyFolio h2 .ico {
+  width: 1.06em;
+}
+.partyFolio p {
+  font-size: 0.92rem;
+  color: var(--tea);
+  margin: 0;
+  line-height: 1.55;
+}
+.partyFolio .cards {
+  border-top: 3px double var(--rule);
+  margin: 0.36rem 0 0;
+  gap: 0;
+  grid-template-columns: 1fr;
+  grid-template-rows: repeat(4, 1fr);
+  flex: 1;
+}
+.partyFolio button.classcard {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  padding: 0.55rem 0.8rem 0.55rem 0.3rem;
+  min-height: 6.5rem;
+  gap: 0.72rem;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  box-shadow: none;
+  background: transparent;
+  text-align: left;
+  color: #412616;
+}
+.partyFolio button.classcard:hover:not(:disabled) {
+  background-color: #8f491713;
+}
+.partyFolio button.classcard.selected {
+  background: linear-gradient(95deg, #9a30262b, #b3561d11 78%, #a636241c);
+  box-shadow: inset 4px 0 var(--wine);
+}
+.partyFolio .classcard.selected:after {
+  display: none;
+}
+.partyFolio .portrait,
+.partyFolio .selected .portrait {
+  width: 5.3rem;
+  flex-shrink: 0;
+  align-self: center;
+  border: 0;
+  padding: 0;
+  background: radial-gradient(closest-side at 50% 88%, #7e3f2c62, transparent);
+}
+.partyFolio .portrait canvas {
+  filter: drop-shadow(0 2px #552a1c42);
+}
+.partyFolio .heroInk {
+  display: block;
+  flex: 1;
+  line-height: 1.4;
+  min-width: 0;
+}
+.partyFolio .heroInk > span {
+  display: flex;
+  align-items: center;
+  gap: 0.78rem;
+  margin-bottom: 0.21em;
+}
+.partyFolio .heroInk b {
+  font-size: 1.18em;
+  color: var(--wine);
+  margin: 0;
+}
+.partyFolio .heroInk strong {
+  font-size: 0.93em;
+  color: #462b18;
+}
+.partyFolio .heroInk small {
+  display: block;
+  font-size: 0.84em;
+}
+.partyFolio .inkSeal {
+  width: 1.35em;
+  height: 1.35em;
+  flex-shrink: 0;
+  border: 1.5px solid #987045;
+  border-radius: 50%;
+  background: #8c5a2512;
+  box-shadow:
+    inset 0 0 0 2px #f6e5bb,
+    0 1px #ffe4a3;
+  display: grid;
+  place-items: center;
+}
+.partyFolio .selected .inkSeal {
+  background: #932e21;
+  box-shadow:
+    inset 0 0 0 1px #f8d399,
+    0 0 0 1px #732314;
+  border-color: #872017;
+}
+.partyFolio .selected .inkSeal:after {
+  content: '';
+  width: 0.34em;
+  height: 0.66em;
+  margin-top: -0.14em;
+  transform: rotate(45deg);
+  border: solid #ffe8b4;
+  border-width: 0 0.15em 0.15em 0;
+}
+.partyFolio .partyArt {
+  width: 100%;
+  height: auto;
+  margin: 0.45rem 0 0.1rem;
+}
+.partyFolio .names {
+  margin: auto 0;
+  grid-template-columns: 1fr;
+  gap: 0.32rem;
+  padding: 0.6rem 0;
+}
+.partyFolio .nick {
+  margin: 0;
+  gap: 1rem;
+  font-size: 0.94rem;
+  min-height: 2.2rem;
+}
+.partyFolio .nick b {
+  color: var(--wine);
+  width: 4.4em;
+}
+.partyFolio .nick b:before {
+  content: '';
+  display: inline-block;
+  width: 0.32em;
+  height: 0.32em;
+  margin: 0 0.62em 0.16em 0.12em;
+  transform: rotate(45deg);
+  background: #ad6931;
+}
+.partyFolio input {
+  color: #402216;
+  background: linear-gradient(0deg, #8c541112, transparent);
+  border: 0;
+  border-bottom: 1px solid #995e35a9;
+  border-radius: 0;
+  padding: 0.28em 0.58em;
+  box-shadow: none;
+  line-height: 1.45;
+  color-scheme: light;
+}
+.partyFolio input::placeholder {
+  color: #795635;
+}
+.partyFolio input:focus {
+  outline: none;
+  border-color: #852717;
+  background: #fff4df4d;
+}
+.partyFolio .enroll {
+  display: grid;
+  gap: 1.1rem;
+}
+.partyFolio .enroll > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.74rem;
+}
+.partyFolio .enroll button:not(.primary) {
+  background: #e2ba7a;
+  color: var(--wine);
+  border: 1px solid var(--tea);
+  box-shadow: inset 0 0 0 2px #f7de9e;
+}
+.partyFolio button.primary,
+.armory .heroTabs .selected {
+  color: #ffebbc;
+  background: linear-gradient(#a64430, #77251d);
+  box-shadow:
+    inset 0 0 0 2px #68201a,
+    inset 0 0 0 3px #de9956;
+  text-shadow: 0 1px #51170e;
+  border: 0;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.55em) 50%, 100% 100%, 0 100%, 0.55em 50%);
+}
+.partyFolio button.primary {
+  font-size: 1.08rem;
+  min-height: 3.45rem;
+}
+.partyFolio button.primary:disabled {
+  opacity: 0.55;
+  filter: grayscale(0.8);
+}
+.partyFolio button.primary:hover:not(:disabled) {
+  filter: brightness(1.16);
+}
+.partyFolio button.primary:focus-visible,
+.armory .heroTabs .selected:focus-visible {
+  outline-color: #ffdfaa;
+  outline-offset: -0.45rem;
+}
+.partyFolio .saveInk {
+  text-align: center;
+  font-size: 0.81rem;
+}
+
+/* Two facing leaves, character on the left and the shared inventory on the right. */
+.armory .gearSide:after {
+  display: none;
+}
+.armory .heroTabs,
+.armory .packHeader {
+  height: 3.2rem;
+  max-width: none;
+  gap: 0.34rem;
+  margin: 0;
+  border-bottom: 3px double var(--rule);
+  padding: 0 0 0.36rem;
+  overflow: visible;
+}
+.armory .packHeader {
+  padding-right: 3rem;
+}
+.armory .packHeader h2 {
+  font-size: 1.3rem;
+}
+.armory .heroTabs button {
+  padding: 0.18rem 0.55rem;
+  color: var(--tea);
+  min-width: 0;
+  min-height: 2.5rem;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  gap: 0.22rem;
+  font-size: 0.91rem;
+}
+.armory .heroTabs .tiny {
+  width: 2.05rem;
+  flex-shrink: 0;
+}
+.armory .heroTabs button span,
+.armory .identity > div {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.armory .heroTabs button.selected {
+  padding-inline: 0.9rem;
+}
+.armory .heroTabs button:not(.selected):hover {
+  background: #8f491719;
+}
+.armory .identity {
+  margin-top: 0.56rem;
+  min-width: 0;
+}
+.armory .identity > small {
+  white-space: nowrap;
+}
+.armory .identity b {
+  font-size: 1.18rem;
+  color: var(--wine);
+}
+.armory .identity small {
+  font-size: 0.84rem;
+}
+.armory .xpStrip {
+  background: #7e441b27;
+  height: 4px;
+  box-shadow: inset 0 1px #70301d47;
+  margin: 0.35rem 0 0.66rem;
+}
+.armory .xpStrip div {
+  background: linear-gradient(90deg, #702417, #c16430);
+}
+.armory .dressing {
+  box-shadow: none;
+  aspect-ratio: 1.55;
+  overflow: clip;
+}
+.armory #doll {
+  inset: 1% 0 2%;
+  height: 97%;
+  clip-path: polygon(
+    50% 0,
+    58% 4%,
+    66% 13%,
+    70% 23%,
+    72% 38%,
+    72% 84%,
+    70% 91%,
+    66% 96%,
+    57% 99%,
+    43% 99%,
+    34% 96%,
+    30% 91%,
+    28% 84%,
+    28% 38%,
+    30% 23%,
+    34% 13%,
+    42% 4%
+  );
+}
+.armory .dressing:before,
+.armory .dressing:after {
+  content: '';
+  display: block;
+  position: absolute;
+  z-index: -2;
+  inset: 0.5% -1.4% 1%;
+  width: auto;
+  height: auto;
+  background: #793820;
+  border: 0;
+  clip-path: polygon(
+    50% 0,
+    58% 4%,
+    66% 13%,
+    70% 23%,
+    72% 38%,
+    72% 84%,
+    70% 91%,
+    66% 96%,
+    57% 99%,
+    43% 99%,
+    34% 96%,
+    30% 91%,
+    28% 84%,
+    28% 38%,
+    30% 23%,
+    34% 13%,
+    42% 4%
+  );
+}
+.armory .dressing:after {
+  z-index: -3;
+  inset: 0 -3%;
+  background: linear-gradient(90deg, #c89539, #efbd6b 40%, #694328 69%, #d89944);
+}
+.armory .dressing button.socket {
+  gap: 0.08rem;
+  width: 27%;
+  height: 50%;
+  min-height: 0;
+  line-height: 1.35;
+  color: var(--tea);
+  text-shadow: none;
+  box-shadow: none;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.armory .slotFrame,
+.armory .packCell {
+  border: 1px solid #9d6a3f;
+  border-radius: 14%;
+  background: radial-gradient(#e7c38478, #b07b4626);
+  box-shadow:
+    inset 0 1px 3px #7b401927,
+    0 1px #fff3cd;
+}
+.armory .slotFrame {
+  width: 59%;
+  max-width: 17cqw;
+  border-width: 2px;
+}
+.armory .empty .slotFrame .itemArt {
+  filter: sepia(1) saturate(1.7) brightness(0.42);
+}
+.armory .slotFrame:before,
+.armory .slotFrame:after {
+  border-color: var(--rarity);
+  left: 50%;
+  top: -4px;
+  right: auto;
+  bottom: auto;
+  transform: translateX(-50%) rotate(45deg);
+  width: 5px;
+  height: 5px;
+  background: var(--rarity);
+  border: 0;
+}
+.armory .slotFrame:after {
+  top: auto;
+  bottom: -4px;
+}
+.armory .gearName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.98em;
+  line-height: 1.43;
+}
+.armory .filled .slotFrame,
+.armory button.packCell.filled {
+  border: 2px solid var(--rarity);
+  background: radial-gradient(#fff2cf88, color-mix(in srgb, var(--rarity) 20%, transparent));
+  box-shadow:
+    inset 0 0 0 2px #fff7bd66,
+    0 1px #fff4cf;
+}
+.armory .matched .slotFrame,
+.armory .socket.filled:hover .slotFrame,
+.armory button.packCell.inspected,
+.armory button.packCell:hover {
+  outline: 2px solid var(--wine);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px #fff2bd,
+    inset 0 0 0 2px #fff4c1;
+}
+.armory button.packCell.inspected,
+.armory button.packCell:hover {
+  outline-offset: -3px;
+  background-color: #ffd479;
+}
+.armory .vitals {
+  color: var(--tea);
+  margin: 0.55rem 0;
+  font-size: 0.9rem;
+}
+.armory .vitals b {
+  color: var(--wine);
+}
+.armory .vitals span:first-child b {
+  color: #215f48;
+}
+.armory .attributes {
+  border-block: 1px solid var(--rule);
+  color: var(--tea);
+  background: #a25c1e0e;
+  padding: 0.38rem 0;
+}
+.armory .attributes span + span {
+  border-color: var(--rule);
+}
+.armory .attributes b {
+  color: var(--wine);
+}
+.armory .skillLine {
+  margin-top: 0.48rem;
+}
+.armory .skillLine b {
+  color: var(--wine);
+}
+.armory .packGrid {
+  max-height: calc((100cqw - 25px) * 2 / 3 + 16px);
+  gap: 5px;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  scrollbar-color: #995f39 transparent;
+}
+.armory .blank {
+  border: 1px dashed #a9774488;
+  background: #9b542412;
+  box-shadow: inset 0 1px 3px #6a2f1512;
+}
+.armory .blank:after {
+  background: #9d69335c;
+}
+.armory .stockBar {
+  height: calc(3.57rem + 4px);
+  padding: 0;
+  font-size: 0.9rem;
+}
+.armory .stockBar b,
+.armory .sellValue {
+  color: #7f3819;
+}
+.armory .forgePlus {
+  color: #ffdfa4;
+  background: #412016e0;
+  border-radius: 3px;
+}
+.armory #gearInfo {
+  margin-top: 0.85rem;
+  min-height: 5.4rem;
+  gap: 0.6rem;
+  padding: 0.54rem 0.22rem;
+  background: linear-gradient(90deg, transparent, #b1682a18, transparent);
+  border: none;
+  border-block: 3px double var(--rule);
+  color: #422619;
+}
+.armory #gearInfo b {
+  color: var(--wine);
+}
+.armory .kitNote {
+  margin: auto 0;
+  text-align: center;
+  font-size: 0.815rem;
+  border: 0;
+  color: var(--tea);
+}
+
+@media (min-width: 761px) and (max-width: 920px) {
+  .armory .heroTabs button {
+    font-size: 0.79rem;
+    padding-inline: 0.2rem;
+  }
+  .armory .heroTabs button.selected {
+    padding-inline: 0.7rem;
+  }
+  .armory .heroTabs .tiny {
+    width: 1.7rem;
+  }
+  .armory .dressing .socket {
+    font-size: 0.73rem;
+  }
+  .armory .stockBar,
+  .armory .kitNote {
+    font-size: 0.77rem;
+  }
+  .partyFolio button.classcard {
+    min-height: 5.55rem;
+    gap: 0.4rem;
+    padding-right: 0.4rem;
+  }
+  .partyFolio .portrait,
+  .partyFolio .selected .portrait {
+    width: 4.3rem;
+  }
+  .partyFolio .heroInk {
+    font-size: 0.94rem;
+  }
+}
+@media (max-width: 760px) {
+  .veil.armoryBg,
+  .veil.setupBg {
+    padding: 1vh 1vw;
+  }
+  .modal:is(.armory, .partyFolio) {
+    --spread: min(97vw, 31rem);
+    --edge: calc(var(--spread) * 0.069);
+    --cap: min(3.4dvh, calc(var(--spread) * 0.068));
+    max-height: 97dvh;
+  }
+  :is(.armory, .partyFolio) .leaves {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.72rem;
+    padding: 0.05rem 0.04rem 0.2rem;
+  }
+  :is(.armory, .partyFolio) .sq {
+    width: 2rem;
+    height: 2rem;
+  }
+  .partyFolio .roster,
+  .partyFolio .signatures {
+    padding: 0;
+    gap: 0.32rem;
+  }
+  .partyFolio .cards {
+    margin: 0.18rem 0 0;
+  }
+  .partyFolio button.classcard {
+    min-height: 4.75rem;
+    gap: 0.52rem;
+    padding: 0.23rem 0.55rem 0.21rem 0.2rem;
+  }
+  .partyFolio .portrait,
+  .partyFolio .selected .portrait {
+    width: 3.95rem;
+  }
+  .partyFolio .heroInk {
+    font-size: 0.93rem;
+    line-height: 1.3;
+  }
+  .partyFolio .heroInk > span {
+    margin-bottom: 0.1rem;
+  }
+  .partyFolio .heroInk strong,
+  .partyFolio .heroInk > small {
+    display: inline;
+  }
+  .partyFolio .heroInk strong {
+    margin-right: 0.37rem;
+  }
+  .partyFolio h2 {
+    font-size: 1.21rem;
+  }
+  .partyFolio p {
+    font-size: 0.81rem;
+  }
+  .partyFolio .signatures h2 {
+    margin-bottom: 0.15rem;
+  }
+  .partyFolio .partyArt {
+    width: 75%;
+    align-self: center;
+    margin: 0;
+  }
+  .partyFolio .names {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-block: 0.26rem;
+    column-gap: 0.7rem;
+  }
+  .partyFolio .names:has(:only-child) {
+    grid-template-columns: 1fr;
+  }
+  .partyFolio .nick {
+    gap: 0.18rem;
+    font-size: 0.82rem;
+    min-height: 1.95rem;
+  }
+  .partyFolio .nick b {
+    width: auto;
+  }
+  .partyFolio .nick b:before {
+    display: none;
+  }
+  .partyFolio input {
+    padding: 0.36em 0.19em;
+    text-align: center;
+  }
+  .partyFolio .enroll {
+    gap: 0.6rem;
+  }
+  .partyFolio button.primary {
+    min-height: 2.8rem;
+  }
+  .armory .heroTabs {
+    justify-content: start;
+    height: 2.85rem;
+    padding-right: 2.35rem;
+    gap: 0.18rem;
+  }
+  .armory .heroTabs button {
+    padding: 0.16rem 0.19rem;
+    font-size: 0.78rem;
+    min-height: 2.3rem;
+    flex: 0 1 auto;
+  }
+  .armory .heroTabs button.selected {
+    padding-inline: 0.7rem;
+  }
+  .armory .heroTabs .tiny {
+    width: 1.65rem;
+  }
+  .armory .heroTabs:has(:nth-child(4)) button:not(.selected) span {
+    display: none;
+  }
+  .armory .identity {
+    height: 1.7rem;
+    margin-top: 0.23rem;
+  }
+  .armory .identity b {
+    font-size: 1rem;
+  }
+  .armory .identity small {
+    font-size: 0.76rem;
+  }
+  .armory .xpStrip {
+    margin: 0.15rem 0 0.45rem;
+  }
+  .armory .dressing .socket {
+    font-size: 0.72rem;
+  }
+  .armory .dressing {
+    max-width: 22rem;
+    margin: 0 auto;
+  }
+  .armory .vitals {
+    font-size: 0.81rem;
+    margin: 0.36rem 0;
+  }
+  .armory .attributes {
+    padding: 0.16rem 0;
+  }
+  .armory .skillLine {
+    margin-top: 0.28rem;
+  }
+  .armory .packHeader {
+    height: auto;
+    padding: 0 0 0.15rem;
+    margin: 0;
+  }
+  .armory .packHeader h2 {
+    font-size: 1.08rem;
+  }
+  .armory .packGrid {
+    max-height: calc((100cqw - 25px) / 3 + 6px);
+  }
+  .armory .stockBar {
+    font-size: 0.8rem;
+    height: 2.25rem;
+  }
+  .armory #gearInfo {
+    min-height: 4.7rem;
+    padding: 0.25rem 0;
+    gap: 0.42rem;
+    margin-top: 0.48rem;
+  }
+  .armory #gearInfo > .itemArt {
+    width: 2.75rem;
+  }
+  .armory #gearInfo > div > small {
+    font-size: 0.74rem;
+  }
+  .armory #gearInfo b {
+    font-size: 0.93rem;
+  }
+  .armory .kitNote {
+    font-size: 0.72rem;
+    margin: 0;
+    padding-top: 0.34rem;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .modal:is(.armory, .partyFolio) {
+    --spread: min(94vw, 50rem);
+    --cap: 2.25rem;
+  }
+  .armory .heroTabs button {
+    font-size: 0.76rem;
+    padding-inline: 0.21rem;
+  }
+  .armory .heroTabs button.selected {
+    padding-inline: 0.69rem;
+  }
+  .armory .heroTabs .tiny {
+    width: 1.66rem;
+  }
+  .armory .slotFrame {
+    max-width: none;
+  }
+}
+
+/* Keep action and article controls in view on compact displays. */
+@media (max-width: 760px) and (max-height: 690px) {
+  .partyFolio .roster,
+  .partyFolio .signatures {
+    gap: 0.12rem;
+  }
+  .partyFolio button.classcard {
+    min-height: 3.85rem;
+    padding-block: 0.12rem;
+  }
+  .partyFolio .portrait,
+  .partyFolio .selected .portrait {
+    width: 3.2rem;
+  }
+  .partyFolio .heroInk > span {
+    margin: 0;
+  }
+  .partyFolio .heroInk {
+    font-size: 0.875rem;
+  }
+  .partyFolio .signatures p {
+    display: none;
+  }
+  .partyFolio .names {
+    row-gap: 0.04rem;
+  }
+  .partyFolio .partyArt {
+    max-width: 12rem;
+  }
+  .armory .dressing {
+    margin: auto;
+    max-width: 17.5rem;
+  }
+  .armory .socket .slotFrame {
+    max-width: 2.86rem;
+  }
+  .armory .skillLine {
+    font-size: 0.78rem;
+    margin: 0;
+  }
+  .armory .stockBar {
+    height: 1.98rem;
+  }
+  .armory .attributes {
+    font-size: 0.85em;
+    padding: 0;
+  }
+  .armory .attributes span,
+  .armory .attributes b {
+    line-height: 1.35;
+  }
+  .armory .vitals {
+    margin: 0.21rem 0;
+  }
+}
+@media (min-width: 620px) and (max-width: 760px) and (max-height: 490px) {
+  .modal:is(.armory, .partyFolio) {
+    --edge: calc(var(--spread) * 0.042);
+  }
+  :is(.armory, .partyFolio) .leaves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+  .armory .heroTabs {
+    padding-right: 0;
+  }
+  .armory .packHeader {
+    padding-right: 2.5rem;
+  }
+  .armory .vitals {
+    margin: 0.1rem 0;
+  }
+}
+@media (min-width: 620px) and (max-height: 490px) {
+  .modal:is(.armory, .partyFolio) {
+    max-height: 96dvh;
+    --cap: 2rem;
+  }
+  .partyFolio .roster,
+  .partyFolio .signatures {
+    padding: 0;
+    gap: 0.11rem;
+  }
+  .partyFolio .cards {
+    margin-top: 0.13rem;
+  }
+  .partyFolio h2 {
+    font-size: 1.1rem;
+  }
+  .partyFolio p,
+  .partyFolio .saveInk {
+    font-size: 0.75rem;
+  }
+  .partyFolio .names {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.3em 0.65rem;
+    padding: 0.15rem 0;
+  }
+  .partyFolio .names:has(:only-child) {
+    grid-template-columns: 1fr;
+  }
+  .partyFolio .nick {
+    gap: 0.24rem;
+    min-height: 1.86rem;
+    font-size: 0.78rem;
+  }
+  .partyFolio .nick b {
+    width: auto;
+  }
+  .partyFolio .nick b:before {
+    display: none;
+  }
+  .partyFolio .portrait,
+  .partyFolio .selected .portrait {
+    width: 3.6rem;
+  }
+  .partyFolio button.classcard {
+    min-height: 4.4rem;
+    padding-block: 0.08rem;
+    gap: 0.48rem;
+  }
+  .partyFolio .heroInk {
+    font-size: 0.81rem;
+    line-height: 1.25;
+  }
+  .partyFolio .heroInk strong,
+  .partyFolio .heroInk > small {
+    display: inline;
+  }
+  .partyFolio .heroInk strong {
+    margin-right: 0.3rem;
+  }
+  .partyFolio .enroll {
+    gap: 0.55rem;
+  }
+  .partyFolio button.primary {
+    min-height: 2.6rem;
+    font-size: 0.96rem;
+  }
+  .partyFolio .partyArt {
+    width: 84%;
+    margin: 0.25rem auto;
+  }
+  .armory .heroTabs,
+  .armory .packHeader {
+    height: 2.6rem;
+  }
+  .armory .heroTabs button {
+    min-height: 2.15rem;
+    font-size: 0.8rem;
+  }
+  .armory .packHeader h2 {
+    font-size: 1.1rem;
+  }
+  .armory .identity {
+    height: 1.6rem;
+    margin-top: 0.25rem;
+  }
+  .armory .identity b {
+    font-size: 0.98rem;
+  }
+  .armory .identity small {
+    font-size: 0.75rem;
+  }
+  .armory .xpStrip {
+    margin: 0.09rem 0 0.22rem;
+  }
+  .armory .dressing {
+    width: 85%;
+    margin: auto;
+  }
+  .armory .dressing button.socket {
+    font-size: 0.73rem;
+    gap: 0;
+  }
+  .armory .socket .slotFrame {
+    max-width: 2.7rem;
+  }
+  .armory .socket .gearName {
+    max-width: 122%;
+    font-size: 0.92em;
+  }
+  .armory .stockBar {
+    height: 2.3rem;
+    font-size: 0.81rem;
+  }
+  .armory .packGrid {
+    max-height: calc((100cqw - 25px) / 2 + 11px);
+  }
+  .armory .attributes {
+    padding: 0;
+  }
+  .armory .attributes span,
+  .armory .attributes b {
+    line-height: 1.31;
+  }
+  .armory .vitals {
+    margin: 0.2rem 0;
+    font-size: 0.82rem;
+  }
+  .armory .skillLine {
+    margin-top: 0.18rem;
+    font-size: 0.77rem;
+  }
+  .armory #gearInfo {
+    min-height: 4.6rem;
+    margin-top: 0.4rem;
+    padding: 0.18rem;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+  }
+  .armory #gearInfo > .itemArt {
+    width: 2.56rem;
+  }
+  .armory #gearInfo b {
+    font-size: 0.92rem;
+  }
+  .armory .kitNote {
+    padding-top: 0.45rem;
+  }
+}
+
+/* A tall tablet's root type size is tuned for the full-width HUD. The two leaves stay narrower. */
+@media (min-width: 761px) and (max-width: 1060px) and (orientation: portrait) {
+  .armory .heroTabs button,
+  .armory .heroTabs button.selected {
+    font-size: 13px;
+  }
+  .armory .heroTabs:has(:nth-child(4)) button:not(.selected) span {
+    display: none;
+  }
+  .armory .heroTabs .tiny {
+    width: 29px;
+  }
+  .armory .identity b,
+  .armory .attributes b,
+  .armory .stockBar b {
+    font-size: 15px;
+  }
+  .armory .identity small,
+  .armory .stockBar,
+  .armory .kitNote,
+  .armory .skillLine small {
+    font-size: 12px;
+  }
+  .armory .dressing button.socket {
+    font-size: 12px;
+  }
+  .armory .slotFrame {
+    max-width: 44px;
+  }
+  .armory .vitals,
+  .armory .attributes span {
+    font-size: 13px;
+  }
+  .armory .packHeader h2 {
+    font-size: 18px;
+  }
+  .armory .packHeader small {
+    font-size: 13px;
+  }
+  .armory .stockBar .itemArt {
+    width: 23px;
+  }
+  .armory #gearInfo {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .armory #gearInfo > .itemArt {
+    width: 42px;
+  }
+  .armory #gearInfo b,
+  .armory .sellValue {
+    font-size: 14px;
+  }
+  .armory #gearInfo small {
+    font-size: 12px;
+  }
+}

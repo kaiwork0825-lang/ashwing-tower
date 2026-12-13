@@ -1,0 +1,811 @@
+/* Gran's ledger. The common binding supplies two facing pages or one narrow leaf. */
+.store .bazaar {
+  --wash: #94391d19;
+  --tradeInk: #85400e;
+  --ledgerRule: #98603066;
+  --gutter: 8%;
+  --row: 4.26rem;
+  --spreadW: min(66rem, 94vw);
+  --spreadH: min(49rem, 94dvh);
+  width: var(--spreadW);
+  height: var(--spreadH);
+  padding: calc(var(--spreadH) * 0.077) calc(var(--spreadW) * 0.057) calc(var(--spreadH) * 0.073);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  color: #40281b;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.store .bazaar.sell {
+  --tradeInk: #0c5b4a;
+  --wash: #1e7a6222;
+}
+.store .bazaar.forge {
+  --tradeInk: #822a16;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.store .shopBanner,
+.store .anvil {
+  clip-path: polygon(
+    0 8%,
+    4% 5%,
+    3% 2%,
+    23% 3%,
+    25% 1%,
+    46% 3%,
+    64% 0,
+    90% 3%,
+    97% 1%,
+    96% 5%,
+    100% 7%,
+    99% 36%,
+    100% 55%,
+    99% 65%,
+    100% 95%,
+    97% 94%,
+    98% 98%,
+    80% 97%,
+    71% 99%,
+    50% 98%,
+    33% 100%,
+    13% 98%,
+    2% 99%,
+    3% 94%,
+    0 93%,
+    1% 83%,
+    0 70%,
+    1% 38%
+  );
+}
+.store .shopBanner {
+  height: 6.44rem;
+  padding-left: 22%;
+  border: 0;
+  box-shadow: none;
+}
+.store .shopBanner > canvas {
+  width: 129%;
+  object-fit: fill;
+  object-position: left;
+}
+.store .shopName {
+  line-height: 1.3;
+}
+.store .shopName h2 {
+  font-size: 1.3rem;
+}
+.store .shopName span {
+  font-size: 0.82rem;
+  display: inline-block;
+  text-shadow:
+    0 2px 2px #1e0e13,
+    1px -1px 3px black;
+}
+.ledgerTools {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.32rem;
+}
+.ledgerTools .shopWallet {
+  color: #753618;
+  font-size: 1.1rem;
+  gap: 0.35rem;
+}
+.ledgerTools .shopWallet > span {
+  font-size: 0.87rem;
+  color: #5e402a;
+}
+.ledgerTools .shopWallet .itemArt {
+  width: 1.9rem;
+}
+.ledgerTools .sq {
+  border-radius: 50%;
+  border: 2px solid #692316;
+  color: #ffebbb;
+  width: 2.48rem;
+  height: 2.48rem;
+  margin-left: auto;
+  background: radial-gradient(#ae3b25, #691622);
+  box-shadow:
+    inset 0 0 0 2px #ebbc7066,
+    0 2px 0 #452017,
+    0 3px 4px #7a441d55;
+}
+.store .tradeTabs {
+  padding: 0;
+  gap: 0.26rem;
+  background: none;
+  border: 0;
+}
+.store .tradeTab {
+  padding: 0.2rem 0.35rem;
+  gap: 0.35rem;
+  font-size: 1.02rem;
+  height: 3.15rem;
+  color: #58341d;
+  text-shadow: 0 1px #ffe8b788;
+  background: linear-gradient(#dcb47a, #e3c189 28%, #ce9f6588);
+  box-shadow:
+    inset 0 2px #af7843,
+    inset 0 -2px #966031;
+  clip-path: polygon(0 0, 100% 0, 97% 50%, 100% 100%, 0 100%, 3% 50%);
+}
+.store .tradeTab[aria-selected='true'] {
+  box-shadow:
+    inset 0 2px #ffd580,
+    inset 0 -3px #5925129c,
+    inset 0 5px #924514a1;
+  background: linear-gradient(#fdcd6f, #f9b441 65%, #ed982a);
+  color: #4f210c;
+}
+.store .sell .tradeTab[aria-selected='true'] {
+  background: linear-gradient(#217761, #075445);
+  color: #fff3c9;
+  text-shadow: 0 1px #183431;
+}
+.store .forge .tradeTab[aria-selected='true'] {
+  background: linear-gradient(#bf532a, #852217);
+  color: #fff1be;
+  text-shadow: 0 1px #52241a;
+}
+.store .tradeTab[aria-selected='true']::before {
+  display: none;
+}
+.store .tradeTab :is(.itemArt, .stallIcon) {
+  width: 1.88rem;
+  height: 1.88rem;
+}
+.store .tradeCheck {
+  width: 0.91em;
+  fill: currentColor;
+  position: static;
+}
+.store .tradeSource,
+.store .tradeList,
+.store .tradeFooter,
+.store .forgeWorkshop,
+.store .emptyForge,
+.store .tradeEmpty {
+  grid-column: 1/-1;
+  padding: 0;
+  gap: 0 var(--gutter);
+  background: none;
+  box-shadow: none;
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.store .tradeSource {
+  height: 3.18rem;
+}
+.store .tradeSource b,
+.store .forgeListTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 700;
+  color: var(--tradeInk);
+}
+.store .tradeSource b::before,
+.store .forgeListTitle::before {
+  content: '';
+  width: 0.62rem;
+  height: 0.62rem;
+  background: var(--tradeInk);
+  transform: rotate(45deg);
+  box-shadow:
+    inset 0 0 0 2px var(--tradeInk),
+    inset 0 0 0 3px #f7d79d;
+}
+.store .tradeSource b span {
+  color: inherit;
+}
+.store .tradeSource small,
+.store .tradeDescription small,
+.store .tradeGrade,
+.store .tradeBase,
+.store .tradeParty small,
+.store .forgeChoice small,
+.store .tradeEmpty small,
+.store .emptyForge small {
+  color: #67462f;
+}
+.store .tradeSource .receipt {
+  color: var(--tradeInk);
+}
+.store .tradeSource b::after,
+.store .forgeListTitle::after,
+.store .tradeSource small::before,
+.store .tradeLeave::after {
+  content: '';
+  flex: 1;
+  height: 3px;
+  background: linear-gradient(90deg, var(--tradeInk), transparent);
+  mask: linear-gradient(#000 33%, transparent 33% 66%, #000 66%);
+}
+.store .tradeSource small:not(.receipt),
+.store .tradeSource .receipt:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.store .tradeSource:has(.receipt:not(:empty)) small:first-of-type {
+  display: none;
+}
+.store .tradeSource small::before,
+.store .tradeLeave::after {
+  transform: rotate(180deg);
+}
+.store .tradeList,
+.store .forgeInventory,
+.store .forgeDetail {
+  scrollbar-color: #a57144 transparent;
+}
+.store .tradeRow,
+.store .forgeChoice {
+  background: none;
+  color: #492716;
+  border: 0;
+  border-bottom: 1px dashed var(--ledgerRule);
+  padding: 0.27rem 0.35rem;
+  gap: 0.65rem;
+}
+.store .tradeRow:hover:not(:disabled),
+.store .tradeRow:focus-visible,
+.store .forgeChoice:hover,
+.store .forgeChoice[aria-pressed='true'] {
+  border-color: var(--tradeInk);
+  box-shadow: inset 3px 0 var(--tradeInk);
+  background: linear-gradient(90deg, var(--wash), #fff4bc44, var(--wash));
+  filter: none;
+}
+.store .tradeRow:focus-visible,
+.store .forgeChoice:focus-visible {
+  outline-color: var(--tradeInk);
+}
+.store .tradeIcon {
+  background: none;
+}
+.store .tradeIcon::before {
+  background: #59300f33;
+  box-shadow: none;
+}
+.store .tradeIcon :is(.itemArt, .thumb) {
+  filter: drop-shadow(0 2px #63300f48);
+}
+.store .tradeValue {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+}
+.store .tradeAmount,
+.store .tradeLeave {
+  color: var(--tradeInk);
+}
+.store .tradeRow:disabled {
+  opacity: 0.78;
+}
+.store .tradeRow:disabled .tradeAmount {
+  color: #6b4733;
+}
+.store .tradeRow.short .tradeAmount {
+  color: #861b0d;
+}
+.store .tradeGrade {
+  width: auto;
+  font-size: 0.8rem;
+}
+.store .tradeBase {
+  font-size: 0.8rem;
+}
+.store .tradeEmpty {
+  place-items: center;
+}
+.store .tradeEmpty b,
+.store .emptyForge h3 {
+  color: #742617;
+}
+.store .tradeEmpty .itemArt {
+  width: 7rem;
+  filter: drop-shadow(0 3px #6935183d);
+}
+.store .tradeEmpty small {
+  display: block;
+  margin-top: 0.5rem;
+}
+.store .tradeFooter {
+  height: 3.8rem;
+  align-items: end;
+}
+.store .tradeParty {
+  min-height: 3rem;
+  gap: 0.32rem;
+}
+.store .tradeParty .tradeHero {
+  color: #4a311b;
+  font-size: 0.89rem;
+  gap: 0.08rem;
+  min-height: 2.55rem;
+  padding: 0 0.32rem 0 0.1rem;
+}
+.store .tradeParty .tradeHero[aria-pressed='true'] {
+  color: #7a2a17;
+  background: linear-gradient(0deg, #97411c2b, transparent);
+  box-shadow: 0 2px #862d19;
+}
+.store .tradeParty .tradeHero:hover:not(:disabled) {
+  background-color: var(--wash);
+  filter: none;
+}
+.store .tradeParty .thumb.tiny {
+  width: 2.35rem;
+}
+.store .tradeParty:has(.tradeHero:nth-child(5)) small {
+  display: none;
+}
+.store .tradeLeave {
+  display: flex;
+  min-height: 3rem;
+  flex-direction: row-reverse;
+  gap: 0.55rem;
+  white-space: nowrap;
+}
+.store .tradeLeave .ico {
+  transform: rotate(180deg);
+}
+.store .tradeLeave:hover {
+  filter: none;
+  color: #a53715;
+}
+.store .tradeLeave::after {
+  margin-right: 0.5rem;
+}
+.store .forgeShelf,
+.store .forgeListTitle {
+  background: none;
+  border: none;
+}
+.store .forgeListTitle {
+  padding: 0;
+  min-height: 3.14rem;
+}
+.store .forgeListTitle span {
+  margin: 0;
+}
+.store .forgeChoice .forgeNumber,
+.store .forgeTarget strong b,
+.store .forgeMaster {
+  color: #872e1d;
+}
+.store .forgeDetail {
+  padding: 0 0.2rem 0.15rem;
+  min-height: 0;
+}
+.store .forgeTarget {
+  color: #44281a;
+  min-height: 3.14rem;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.store .forgeTarget .ico {
+  color: #88411c;
+}
+.store .forgeTarget strong {
+  font-size: 1.02rem;
+  color: #42291d;
+}
+.store .forgeTarget span,
+.store .forgeOdds span {
+  color: #51331f;
+}
+.store .forgeTarget span b,
+.store .forgeOdds .success b {
+  color: #17603d;
+}
+.store .forgeOdds .keep b {
+  color: #1b547d;
+}
+.store .forgeOdds .down b {
+  color: #733378;
+}
+.store .forgeOdds .break b,
+.store .forgeAction small {
+  color: #8f2916;
+}
+.store .forgeOdds span + span {
+  border-color: var(--ledgerRule);
+}
+.store .forgeBar {
+  box-shadow: 0 0 0 1px #442d1e;
+}
+.store .forge .anvil {
+  box-shadow: none;
+}
+.store .forge .strike,
+.store .emptyForge button {
+  color: #fceab9;
+  background: linear-gradient(#a6371e, #731c1c);
+  border: 0;
+  box-shadow:
+    inset 0 3px #c4904b,
+    inset 0 -3px #602118;
+  clip-path: polygon(4% 0, 96% 0, 100% 50%, 96% 100%, 4% 100%, 0 50%);
+}
+.store .forge .strike:disabled {
+  color: #d8c898;
+  background: #715446;
+  box-shadow: none;
+}
+.store .emptyForge {
+  padding: 0.35rem 0;
+  align-content: center;
+  justify-items: center;
+  row-gap: 0.4rem;
+}
+.store .emptyForge .anvil {
+  grid-row: 1/4;
+  grid-column: 1;
+  width: 100%;
+  align-self: center;
+}
+.store .emptyForge :not(.anvil) {
+  grid-column: 2;
+}
+
+@media (max-width: 1060px) {
+  .store .tradeGrade {
+    display: none;
+  }
+  .store .tradeParty:has(.tradeHero:nth-child(4)) .tradeHero[aria-pressed='false'] span {
+    display: none;
+  }
+  .store .shopName span {
+    font-size: 0.72rem;
+  }
+  .store .tradeTab {
+    font-size: 0.95rem;
+    gap: 0.25rem;
+  }
+  .store .shopBanner {
+    height: auto;
+    min-height: 5.5rem;
+  }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  .store .tradeRow {
+    font-size: 0.92rem;
+    gap: 0.37rem;
+    padding-inline: 0.2rem;
+  }
+  .store .shopBanner {
+    padding-left: 22%;
+  }
+  .store .tradeTab {
+    padding: 0 0.18rem;
+    height: 2.85rem;
+    font-size: 0.88rem;
+  }
+  .store .tradeTab :is(.itemArt, .stallIcon) {
+    width: 1.53rem;
+    height: 1.53rem;
+  }
+  .store .shopName h2 {
+    font-size: 1.12rem;
+  }
+  .store .shopName span {
+    display: none;
+  }
+  .store .tradeIcon {
+    width: 2.58rem;
+  }
+  .store .tradeParty:has(.tradeHero:nth-child(3)) small {
+    display: none;
+  }
+  .store .tradeParty :is(.tradeHero, .tradeHero span) {
+    min-width: 0;
+  }
+  .store .forgeTarget {
+    min-height: 3.5rem;
+  }
+  .store .forgeAction .strike {
+    padding-inline: 0.32rem;
+    font-size: 0.92rem;
+  }
+  .store .forgeOdds span {
+    font-size: 0.78rem;
+  }
+}
+@media (max-width: 760px) {
+  .store .bazaar {
+    --spreadW: 96vw;
+    --spreadH: 95dvh;
+    --gutter: 0px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    padding: calc(var(--spreadH) * 0.054) max(1.2rem, calc(var(--spreadW) * 0.05));
+  }
+  .store .bazaar.forge {
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  .store .shopBanner {
+    padding-left: 0;
+    min-height: 0;
+    height: 5.12rem;
+  }
+  .store .shopBanner > canvas {
+    width: 129%;
+    left: 0;
+  }
+  .store .shopName {
+    position: absolute;
+    top: 0.7rem;
+    left: 22%;
+  }
+  .store .shopName h2 {
+    font-size: 1.06rem;
+  }
+  .store .shopName span,
+  .ledgerTools .shopWallet > span {
+    display: none;
+  }
+  .store .ledgerTools {
+    position: relative;
+  }
+  .ledgerTools .shopWallet {
+    position: absolute;
+    margin: 0;
+    top: -2.67rem;
+    left: 22%;
+    right: 0.6rem;
+    font-size: 0.97rem;
+    color: #ffde8e;
+    text-shadow: 1px 2px 1px #411e14;
+  }
+  .ledgerTools .sq {
+    transform: translateY(-1rem);
+    height: 2.28rem;
+    width: 2.28rem;
+  }
+  .store .tradeTabs {
+    padding: 0.42rem 0 0;
+    gap: 0.15rem;
+  }
+  .store .tradeTab {
+    font-size: 1rem;
+    height: 2.92rem;
+    gap: 0.2rem;
+    padding: 0.1rem;
+  }
+  .store .tradeTab :is(.itemArt, .stallIcon) {
+    width: 1.58rem;
+    height: 1.58rem;
+  }
+  .store .tradeList,
+  .store .tradeEmpty,
+  .store .emptyForge {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .store .emptyForge .anvil {
+    grid-row: auto;
+  }
+  .store .emptyForge :not(.anvil) {
+    grid-column: 1;
+  }
+  .store .tradeSource,
+  .store .tradeFooter {
+    min-height: 2.82rem;
+    height: auto;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+  .store .tradeSource small {
+    justify-self: end;
+    font-size: 0.76rem;
+  }
+  .store .tradeSource b {
+    gap: 0.3rem;
+    font-size: 0.86rem;
+  }
+  .store .tradeSource small::before,
+  .store .tradeSource b::after {
+    display: none;
+  }
+  .store .tradeParty .tradeHero {
+    padding: 0;
+  }
+  .store .tradeParty .thumb.tiny {
+    width: 2.16rem;
+  }
+  .store .tradeParty:has(.tradeHero:nth-child(3)) small,
+  .store .tradeParty .tradeHero[aria-pressed='false'] span {
+    display: none;
+  }
+  .store .tradeFooter {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .store .tradeLeave {
+    gap: 0.16rem;
+    margin: 0;
+  }
+  .store .tradeLeave::after {
+    display: none;
+  }
+  .store .sell .tradeRow {
+    display: flex;
+    gap: 0.45rem;
+  }
+  .store .tradeRow {
+    font-size: 0.93rem;
+    gap: 0.4rem;
+    padding-inline: 0.1rem;
+  }
+  .store .tradeRow .tradeIcon {
+    width: 2.62rem;
+  }
+  .store .forgeWorkshop {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(max-content, 1fr);
+  }
+  .store .forgeListTitle {
+    display: none;
+  }
+  .store .forgeInventory {
+    display: flex;
+  }
+  .store .forgeChoice {
+    min-width: max-content;
+    padding: 0.35rem 0.56rem;
+    border-right: 1px solid var(--ledgerRule);
+  }
+  .store .forgeChoice[aria-pressed='true'] {
+    box-shadow: inset 0 -3px var(--tradeInk);
+  }
+  .store .forgeDetail {
+    padding: 0.15rem;
+  }
+  .store .forgeTarget {
+    width: 100%;
+    min-height: 2.8rem;
+    font-size: 0.86rem;
+  }
+  .store .forgeTarget strong {
+    font-size: 0.95rem;
+  }
+  .store .forgeTarget span {
+    font-size: 0.8rem;
+  }
+  .store .forgeAction small {
+    font-size: 0.78rem;
+  }
+  .store .forge .strike {
+    padding-inline: 0.28rem;
+  }
+}
+@media (max-width: 374px) {
+  .store .tradeParty {
+    gap: 0.15rem;
+  }
+  .store .tradeTab .tradeCheck {
+    width: 0.74rem;
+  }
+  .store .tradeTab:has(.tradeCheck) {
+    font-size: 0.92rem;
+  }
+  .store .tradeFooter {
+    gap: 0.18rem;
+  }
+  .store .tradeParty .thumb.tiny {
+    width: 1.95rem;
+  }
+  .store .tradeSource small {
+    font-size: 0.7rem;
+  }
+  .store .shopName h2 {
+    font-size: 0.95rem;
+  }
+  .store .tradeSource b {
+    gap: 0.2rem;
+    font-size: 0.79rem;
+  }
+  .store .tradeSource small {
+    font-size: 0.7rem;
+  }
+}
+@media (max-height: 660px) and (orientation: landscape) {
+  .store .bazaar {
+    padding-block: 5.2dvh;
+  }
+  .store .tradeSource {
+    min-height: 1.98rem;
+    height: auto;
+  }
+  .store .shopName span,
+  .store .tradeParty small {
+    display: none;
+  }
+  .store .tradeTab {
+    height: 2.58rem;
+  }
+  .store .tradeFooter {
+    height: 2.76rem;
+  }
+  .store .forgeDetail {
+    min-height: 0;
+    padding: 0;
+  }
+  .store .forgeTarget,
+  .store .forgeListTitle {
+    min-height: 2.25rem;
+  }
+  .store .forgeOdds {
+    padding: 0.33rem 0;
+  }
+  .store .shopBanner {
+    min-height: 0;
+  }
+  .store .forgeWorkshop {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .store .forgeInventory {
+    display: block;
+  }
+  .store .forgeChoice {
+    width: 100%;
+    min-width: 0;
+  }
+}
+@media (min-width: 761px) and (max-height: 660px) {
+  .store .bazaar .shopBanner {
+    height: auto;
+    padding-left: 21%;
+  }
+  .store .ledgerTools {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .ledgerTools .shopWallet {
+    grid-column: 2;
+  }
+  .ledgerTools .shopWallet > span,
+  .ledgerTools .shopWallet .itemArt {
+    display: none;
+  }
+  .store .ledgerTools .tradeTabs {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .store .tradeTab :is(.itemArt, .stallIcon) {
+    display: none;
+  }
+  .store .shopBanner > canvas {
+    object-fit: cover;
+    object-position: left 37%;
+  }
+}
+@media (max-width: 760px) and (max-height: 530px) {
+  .store .bazaar .shopBanner {
+    height: 3.25rem;
+  }
+  .store .shopName {
+    top: 0.94rem;
+  }
+  .ledgerTools .shopWallet {
+    left: auto;
+    top: -3rem;
+  }
+  .ledgerTools .sq {
+    transform: none;
+  }
+  .store .tradeTabs {
+    padding-top: 0.16rem;
+  }
+  .store .forgeWorkshop {
+    column-gap: 0.68rem;
+    grid-template-columns: 33% minmax(0, 1fr);
+  }
+}
